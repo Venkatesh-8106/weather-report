@@ -5,3 +5,6 @@ secrets.properties
 .vscode/
 *.iml
 .DS_Store
+.vercel/
+
+.vercel

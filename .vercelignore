@@ -1,0 +1,7 @@
+.git
+.vercel
+target
+node_modules
+secrets.properties
+.env
+.env.*
