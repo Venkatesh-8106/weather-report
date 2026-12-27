@@ -2,6 +2,22 @@
 
 A responsive weather dashboard built with Java 17, Spring Boot 3.5 and HTML, CSS and JavaScript modules. Open-Meteo provides forecasts and fallback current conditions.
 
+## Technology stack
+
+| Category | Technology |
+| --- | --- |
+| Frontend | HTML5, CSS3, JavaScript (ES modules) |
+| Backend | Java 17, Spring Boot 3.5 |
+| Build | Maven |
+| Weather and air quality | Open-Meteo, optional OpenWeatherMap |
+| Location | Browser Geolocation API, BigDataCloud |
+| Maps | Leaflet.js, OpenStreetMap |
+| Nearby cities | GeoNames |
+| Weather alerts | US National Weather Service, NDMA SACHET |
+| Testing | JUnit, Spring Test, Node.js test runner |
+| Version control | Git, GitHub |
+| Storage | Browser localStorage for favorites and preferences |
+
 ## Features
 
 - Search current weather by city name
