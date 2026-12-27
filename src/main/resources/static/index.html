@@ -6,7 +6,7 @@
     <meta name="description" content="Live weather, forecasts and city conditions from SkyCast.">
     <meta name="theme-color" content="#090d13">
     <title>SkyCast | Weather Dashboard</title>
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css?v=10">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
@@ -36,8 +36,9 @@
                     <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/>
                     <path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
                 </svg>
-                <input id="city" type="search" placeholder="Search any city..." autocomplete="off">
+                <input id="city" type="search" placeholder="City, town or postal code..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="city-suggestions" aria-expanded="false">
                 <button id="submit" type="submit">Search</button>
+                <ul id="city-suggestions" class="suggestions" role="listbox" aria-label="City suggestions" hidden></ul>
             </form>
 
             <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">
@@ -52,9 +53,22 @@
             </button>
         </header>
 
+        <section class="dashboard-tools panel" aria-label="Location and preferences">
+            <div class="tool-actions">
+                <button id="locate" class="quiet-button" type="button">◎ Use my location</button>
+                <button id="approximate-location" class="quiet-button" type="button" hidden>Find approximate city by IP</button>
+                <button id="favorite-toggle" class="quiet-button" type="button" aria-pressed="false" disabled>☆ Save city</button>
+                <button id="unit-toggle" class="quiet-button" type="button" aria-label="Switch temperature unit">°C / °F</button>
+            </div>
+            <div id="favorites" class="favorites" aria-label="Saved cities"></div>
+            <p class="location-note">Device location is sent to BigDataCloud to identify your area and to Open-Meteo for weather and air quality.</p>
+            <p id="location-status" class="component-status" role="status" hidden></p>
+        </section>
+
         <p id="error" class="notice error" role="alert" hidden></p>
 
         <main class="dashboard">
+            <div class="dashboard-column primary-column">
             <section class="panel forecast-panel" aria-labelledby="forecast-title">
                 <div class="section-heading forecast-heading">
                     <div>
@@ -68,6 +82,9 @@
                     </div>
                 </div>
                 <p id="forecast-status" class="component-status">Search for a city to load a live forecast.</p>
+                <progress id="search-progress" max="100" value="25" aria-label="Loading weather" hidden></progress>
+                <button id="retry-search" class="quiet-button" type="button" hidden>Retry weather</button>
+                <p id="last-updated" class="updated-time" hidden></p>
                 <div id="current-summary" class="current-summary" hidden>
                     <div class="current-weather">
                         <div id="current-weather-icon" class="current-weather-icon" aria-hidden="true"></div>
@@ -75,40 +92,17 @@
                             <p class="eyebrow">Right now</p>
                             <h2 id="current-description"></h2>
                             <p id="current-feels" class="current-feels"></p>
+                            <p id="current-rain" class="current-rain" title="Forecast precipitation probability includes rain and snow" hidden></p>
                         </div>
                     </div>
                     <div class="current-temperature"><strong><span id="current-temperature"></span>°</strong><small>C</small></div>
                     <span id="current-source" class="current-source">OpenWeatherMap</span>
                 </div>
+                <div id="location-areas" class="location-areas" hidden>
+                    <p class="eyebrow">Location details</p>
+                    <ol id="area-list" aria-label="Available areas, from local to broad"></ol>
+                </div>
                 <div id="forecast-cards" class="forecast-cards" hidden></div>
-            </section>
-
-            <section class="panel chart-panel" aria-labelledby="hourly-title">
-                <div class="section-heading">
-                    <div>
-                        <p class="eyebrow">The next 24 hours</p>
-                        <h2 id="hourly-title">Hourly outlook</h2>
-                    </div>
-                    <span class="section-icon" aria-hidden="true">24h</span>
-                </div>
-                <p id="chart-status" class="component-status">Hourly data appears after a city search.</p>
-                <div id="hourly-charts" hidden>
-                    <div id="temperature-chart-wrap" class="chart-block">
-                        <div class="chart-label">
-                            <span>Temperature</span>
-                            <span class="chart-legend"><i class="legend-line"></i> °C</span>
-                        </div>
-                        <svg id="temperature-chart" class="weather-chart" role="img" aria-label="Hourly temperature chart"></svg>
-                    </div>
-                    <div id="rain-chart-wrap" class="chart-block">
-                        <div class="chart-label rain-label">
-                            <span>Chance of rain</span>
-                            <span class="chart-legend"><i class="legend-bar"></i> %</span>
-                        </div>
-                        <svg id="rain-chart" class="weather-chart rain-chart" role="img" aria-label="Hourly chance of rain chart"></svg>
-                        <p id="rain-status" class="chart-note" hidden></p>
-                    </div>
-                </div>
             </section>
 
             <section class="panel map-panel" aria-labelledby="map-title">
@@ -122,18 +116,6 @@
                 <p id="map-status" class="map-status" role="status" hidden></p>
                 <div id="weather-map" aria-label="Interactive map centered on India with live weather markers"></div>
                 <p class="map-attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>
-            </section>
-
-            <section class="panel cities-panel" aria-labelledby="cities-title">
-                <div class="section-heading">
-                    <div>
-                        <p class="eyebrow">Weather around the world</p>
-                        <h2 id="cities-title">Major cities</h2>
-                    </div>
-                    <span class="section-icon" aria-hidden="true">LIVE</span>
-                </div>
-                <p id="cities-status" class="component-status">Loading live city conditions...</p>
-                <div id="city-list" class="city-list"></div>
             </section>
 
             <section class="panel details-panel" aria-labelledby="details-title">
@@ -152,7 +134,63 @@
                     <article class="detail-item"><span>Sunrise</span><strong id="sunrise">—</strong><small></small></article>
                     <article class="detail-item"><span>Sunset</span><strong id="sunset">—</strong><small></small></article>
                 </div>
+                <div class="air-quality">
+                    <div><p class="eyebrow">Open-Meteo · US AQI</p><h3>Air quality</h3></div>
+                    <p id="air-quality-status" class="component-status" role="status">Search a city to view air quality.</p>
+                    <div id="air-quality-result" hidden></div>
+                </div>
                 <p id="current-source-note" class="source-note" hidden></p>
+            </section>
+            </div>
+            <div class="dashboard-column secondary-column">
+            <section class="panel chart-panel" aria-labelledby="hourly-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">The next 24 hours</p>
+                        <h2 id="hourly-title">Hourly outlook</h2>
+                    </div>
+                    <span class="section-icon" aria-hidden="true">24h</span>
+                </div>
+                <p id="chart-status" class="component-status">Hourly data appears after a city search.</p>
+                <div id="hourly-charts" hidden>
+                    <div id="temperature-chart-wrap" class="chart-block">
+                        <div class="chart-label">
+                            <span>Temperature</span>
+                            <span class="chart-legend"><i class="legend-line"></i> <span id="chart-unit">°C</span></span>
+                        </div>
+                        <svg id="temperature-chart" class="weather-chart" role="img" aria-label="Hourly temperature chart"></svg>
+                    </div>
+                    <div id="rain-chart-wrap" class="chart-block">
+                        <div class="chart-label rain-label">
+                            <span>Chance of rain</span>
+                            <span class="chart-legend"><i class="legend-bar"></i> %</span>
+                        </div>
+                        <svg id="rain-chart" class="weather-chart rain-chart" role="img" aria-label="Hourly chance of rain chart"></svg>
+                        <p id="rain-status" class="chart-note" hidden></p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel alerts-panel" aria-labelledby="alerts-title">
+                <div class="section-heading">
+                    <div><p class="eyebrow">Official warnings</p><h2 id="alerts-title">Weather alerts</h2></div>
+                </div>
+                <p id="alerts-status" class="component-status" role="status">Search a location to check available alerts.</p>
+                <ul id="alerts-list" class="alert-list"></ul>
+                <a id="alert-source" class="alert-source" href="https://www.weather.gov/" target="_blank" rel="noreferrer">US alerts from the National Weather Service</a>
+            </section>
+
+            <section class="panel cities-panel" aria-labelledby="cities-title">
+                <div class="section-heading">
+                    <div>
+                        <p id="nearby-location" class="eyebrow">Weather near your location</p>
+                        <h2 id="cities-title">Nearby cities</h2>
+                    </div>
+                    <span class="section-icon" aria-hidden="true">LIVE</span>
+                </div>
+                <p id="cities-status" class="component-status">Search or use your location to see nearby cities.</p>
+                <div id="city-list" class="city-list"></div>
+                <p class="map-attribution">City data by <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a></p>
             </section>
 
             <section class="panel insights-panel" aria-labelledby="insights-title">
@@ -166,10 +204,11 @@
                 <p id="insights-status" class="component-status">Insights appear after a city search.</p>
                 <ul id="insights" class="insight-list"></ul>
             </section>
+            </div>
         </main>
-        <footer class="data-attribution">Current conditions by OpenWeatherMap · Forecasts by Open-Meteo · Map by OpenStreetMap</footer>
+        <footer class="data-attribution">Current conditions by OpenWeatherMap or Open-Meteo · Forecasts and air quality by Open-Meteo · Map by OpenStreetMap</footer>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="/js/script.js"></script>
+    <script type="module" src="/js/script.js?v=11"></script>
 </body>
 </html>

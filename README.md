@@ -1,6 +1,6 @@
 # Weather App
 
-A lightweight, responsive weather app built with Java 25, Spring Boot 3.5 and vanilla HTML/CSS/JS, using the [OpenWeatherMap](https://openweathermap.org/current) API.
+A responsive weather dashboard built with Java 17, Spring Boot 3.5 and HTML, CSS and JavaScript modules. Open-Meteo provides forecasts and fallback current conditions.
 
 ## Features
 
@@ -8,11 +8,51 @@ A lightweight, responsive weather app built with Java 25, Spring Boot 3.5 and va
 - Temperature, feels-like, humidity, wind speed and conditions
 - Weather icons for current conditions and forecasts
 - Seven-day forecast and next-24-hour temperature and rain-probability charts
-- Live conditions for major cities on an interactive OpenStreetMap
+- Live conditions for four nearby cities, ranked by distance from the selected location
+- Interactive OpenStreetMap with live weather markers
 - Theme toggle, loading states and clear provider error messages
+- Browser location detection, with a location button and automatic loading when permission has already been granted
+- City suggestions with keyboard navigation and saved favorite locations
+- Weather-dependent background colors and a Celsius/Fahrenheit switch
+- US air quality index and particulate readings for the selected location
+- Search suggestions for cities, towns and postal codes covered by Open-Meteo
+- Five-minute weather caching, retry controls and forecast fetch timestamps
+- Daily rain probability meters and hourly rain charts
+- Official US alerts from the National Weather Service, refreshed every five minutes
+- Live India weather warnings from the official SACHET CAP feed, matched by area name
+- WMO warning links for other locations
 - OpenWeatherMap current-weather API key stays on the server and is never sent to the browser
 
-Current conditions are provided by OpenWeatherMap through Spring Boot. City geocoding and forecast data come from Open-Meteo, while map tiles come from OpenStreetMap. These frontend features require an internet connection; the Open-Meteo and map requests do not require an additional application key.
+Favorites and the temperature unit are saved in browser storage. Location access
+requires browser permission and a secure context such as localhost or HTTPS.
+After using the location button, the app can reload your location automatically
+when browser permission remains granted. BigDataCloud resolves fresh device
+coordinates to the available neighborhood, city, region and country in the browser. If that lookup fails, the dashboard
+uses “Current location” and still loads weather when available.
+Selected suggestions, favorites and device coordinates use Open-Meteo for current
+conditions and forecasts. Air quality is provided by Open-Meteo.
+
+OpenWeatherMap current conditions are optional. Without a configured key, the app
+uses Open-Meteo automatically. Geocoding, forecasts and air quality use Open-Meteo.
+Map tiles come from OpenStreetMap. Live US alerts use weather.gov through Spring
+Boot. India warnings use the public NDMA SACHET feed, which carries weather
+warnings from IMD and state authorities. No additional API key is required.
+The dashboard checks active English-language weather CAP messages matching
+available area names and refreshes every five minutes. Matching is approximate,
+and the public feed may omit warnings or use different place names. Consult
+https://sachet.ndma.gov.in/ and https://mausam.imd.gov.in/ for official updates.
+Alert coverage is limited and should not be your only source of emergency information.
+
+Nearby city names and coordinates are derived from the [GeoNames](https://www.geonames.org/)
+cities15000 dataset, used under its [CC BY license](https://www.geonames.org/export/).
+The bundled data contains cities with at least 100,000 residents. Results are
+limited to 300 km, and exclude the selected city and its immediate 10 km area
+when the selected location matches a city in the dataset.
+Current conditions come from Open-Meteo. Dataset coverage and names may vary.
+
+The browser caches successful requests for five minutes, with shorter periods
+for alert and provider checks. The server also caches OpenWeatherMap readings
+for five minutes. Failed forecast responses can be retried.
 
 ## Project structure
 
@@ -44,9 +84,22 @@ weather-app/
 
 ## Prerequisites
 
-- JDK 25 or newer (`java -version`)
+- JDK 17 or newer (`java -version`)
 - Maven 3.6.3 or newer (`mvn -version`)
-- A free OpenWeatherMap API key
+- An optional OpenWeatherMap API key
+
+## Tests
+
+From the project directory, run
+
+```powershell
+mvn test
+npm test
+```
+
+The Java tests cover the weather endpoints and coordinate validation. The
+JavaScript tests cover caching, fallback, place formatting and dashboard rendering.
+Node.js is only needed to run the JavaScript tests.
 
 ## Get an API key
 

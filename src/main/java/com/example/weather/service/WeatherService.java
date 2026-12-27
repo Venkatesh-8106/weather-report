@@ -13,6 +13,8 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +26,9 @@ public class WeatherService {
     private final ObjectMapper mapper;
     private final String apiKey;
     private final String baseUrl;
+    private final Map<String, CachedWeather> cache = new LinkedHashMap<>(32, .75f, true);
+    private static final long CACHE_MILLIS = Duration.ofMinutes(5).toMillis();
+    private record CachedWeather(WeatherResponse weather, long expiresAt) {}
 
     public WeatherService(ObjectMapper mapper,
                           @Value("${openweather.api-key}") String apiKey,
@@ -40,14 +45,31 @@ public class WeatherService {
         if (apiKey.isEmpty()) {
             throw new WeatherException(500, "The server has no OpenWeatherMap API key configured.");
         }
+        String cacheKey = city.trim().toLowerCase(java.util.Locale.ROOT);
+        synchronized (cache) {
+            CachedWeather entry = cache.get(cacheKey);
+            if (entry != null && entry.expiresAt() > System.currentTimeMillis()) return entry.weather();
+            cache.remove(cacheKey);
+        }
         HttpResponse<String> response = send(city.trim());
         switch (response.statusCode()) {
-            case 200 -> { return parse(response.body()); }
+            case 200 -> {
+                WeatherResponse weather = parse(response.body());
+                synchronized (cache) {
+                    cache.put(cacheKey, new CachedWeather(weather, System.currentTimeMillis() + CACHE_MILLIS));
+                    while (cache.size() > 256) cache.remove(cache.keySet().iterator().next());
+                }
+                return weather;
+            }
             case 404 -> throw new WeatherException(404, "City not found. Check the spelling and try again.");
             case 401 -> throw new WeatherException(502, "OpenWeatherMap rejected the API key. It may be wrong or not active yet.");
             case 429 -> throw new WeatherException(429, "Too many requests. Please try again in a minute.");
             default -> throw new WeatherException(502, "The weather service is having problems. Please try again later.");
         }
+    }
+
+    public boolean isConfigured() {
+        return !apiKey.isBlank();
     }
 
     private HttpResponse<String> send(String city) {
