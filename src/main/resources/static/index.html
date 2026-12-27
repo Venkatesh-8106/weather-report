@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Live weather, forecasts and city conditions from SkyCast.">
+    <meta name="theme-color" content="#090d13">
+    <title>SkyCast | Weather Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar panel">
+            <a class="brand" href="/" aria-label="SkyCast home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" fill="none">
+                        <path d="M8 21.5h15a5 5 0 0 0 .2-10A8 8 0 0 0 8 14a3.8 3.8 0 0 0 0 7.5Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="m12 25 1.5-2M19 25l1.5-2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <span class="brand-copy">
+                    <strong>SkyCast</strong>
+                    <small>Weather, made clear</small>
+                </span>
+            </a>
+
+            <div class="header-location" aria-live="polite">
+                <span class="location-pulse" aria-hidden="true"></span>
+                <span id="header-location">Search a city to explore live weather</span>
+            </div>
+
+            <form id="search" class="search">
+                <label class="sr-only" for="city">Search city</label>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                <input id="city" type="search" placeholder="Search any city..." autocomplete="off">
+                <button id="submit" type="submit">Search</button>
+            </form>
+
+            <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">
+                <svg class="theme-icon sun-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/>
+                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                </svg>
+                <svg class="theme-icon moon-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+                    <path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span id="theme-label">Light</span>
+            </button>
+        </header>
+
+        <p id="error" class="notice error" role="alert" hidden></p>
+
+        <main class="dashboard">
+            <section class="panel forecast-panel" aria-labelledby="forecast-title">
+                <div class="section-heading forecast-heading">
+                    <div>
+                        <p class="eyebrow">Plan the days ahead</p>
+                        <h1 id="forecast-title">Weather forecast</h1>
+                    </div>
+                    <div class="forecast-tabs" role="tablist" aria-label="Forecast range">
+                        <button class="forecast-tab" type="button" role="tab" aria-selected="true" data-range="today">Today</button>
+                        <button class="forecast-tab" type="button" role="tab" aria-selected="false" data-range="tomorrow">Tomorrow</button>
+                        <button class="forecast-tab" type="button" role="tab" aria-selected="false" data-range="week">7 days</button>
+                    </div>
+                </div>
+                <p id="forecast-status" class="component-status">Search for a city to load a live forecast.</p>
+                <div id="current-summary" class="current-summary" hidden>
+                    <div class="current-weather">
+                        <div id="current-weather-icon" class="current-weather-icon" aria-hidden="true"></div>
+                        <div>
+                            <p class="eyebrow">Right now</p>
+                            <h2 id="current-description"></h2>
+                            <p id="current-feels" class="current-feels"></p>
+                        </div>
+                    </div>
+                    <div class="current-temperature"><strong><span id="current-temperature"></span>°</strong><small>C</small></div>
+                    <span id="current-source" class="current-source">OpenWeatherMap</span>
+                </div>
+                <div id="forecast-cards" class="forecast-cards" hidden></div>
+            </section>
+
+            <section class="panel chart-panel" aria-labelledby="hourly-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">The next 24 hours</p>
+                        <h2 id="hourly-title">Hourly outlook</h2>
+                    </div>
+                    <span class="section-icon" aria-hidden="true">24h</span>
+                </div>
+                <p id="chart-status" class="component-status">Hourly data appears after a city search.</p>
+                <div id="hourly-charts" hidden>
+                    <div id="temperature-chart-wrap" class="chart-block">
+                        <div class="chart-label">
+                            <span>Temperature</span>
+                            <span class="chart-legend"><i class="legend-line"></i> °C</span>
+                        </div>
+                        <svg id="temperature-chart" class="weather-chart" role="img" aria-label="Hourly temperature chart"></svg>
+                    </div>
+                    <div id="rain-chart-wrap" class="chart-block">
+                        <div class="chart-label rain-label">
+                            <span>Chance of rain</span>
+                            <span class="chart-legend"><i class="legend-bar"></i> %</span>
+                        </div>
+                        <svg id="rain-chart" class="weather-chart rain-chart" role="img" aria-label="Hourly chance of rain chart"></svg>
+                        <p id="rain-status" class="chart-note" hidden></p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel map-panel" aria-labelledby="map-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Live city conditions</p>
+                        <h2 id="map-title">India weather map</h2>
+                    </div>
+                    <button id="map-india" class="quiet-button" type="button">Reset to India</button>
+                </div>
+                <p id="map-status" class="map-status" role="status" hidden></p>
+                <div id="weather-map" aria-label="Interactive map centered on India with live weather markers"></div>
+                <p class="map-attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>
+            </section>
+
+            <section class="panel cities-panel" aria-labelledby="cities-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Weather around the world</p>
+                        <h2 id="cities-title">Major cities</h2>
+                    </div>
+                    <span class="section-icon" aria-hidden="true">LIVE</span>
+                </div>
+                <p id="cities-status" class="component-status">Loading live city conditions...</p>
+                <div id="city-list" class="city-list"></div>
+            </section>
+
+            <section class="panel details-panel" aria-labelledby="details-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Current conditions</p>
+                        <h2 id="details-title">Weather details</h2>
+                    </div>
+                    <span id="details-location" class="details-location">Search a city</span>
+                </div>
+                <p id="details-status" class="component-status">Search for a city to view live measurements.</p>
+                <div id="details-grid" class="details-grid" hidden>
+                    <article class="detail-item"><span>Humidity</span><strong id="humidity">—</strong><small>%</small></article>
+                    <article class="detail-item"><span>Wind speed</span><strong id="wind">—</strong><small>km/h</small></article>
+                    <article class="detail-item"><span>Pressure</span><strong id="pressure">—</strong><small>hPa</small></article>
+                    <article class="detail-item"><span>Sunrise</span><strong id="sunrise">—</strong><small></small></article>
+                    <article class="detail-item"><span>Sunset</span><strong id="sunset">—</strong><small></small></article>
+                </div>
+                <p id="current-source-note" class="source-note" hidden></p>
+            </section>
+
+            <section class="panel insights-panel" aria-labelledby="insights-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Based on live conditions</p>
+                        <h2 id="insights-title">Weather insights</h2>
+                    </div>
+                    <span class="insight-spark" aria-hidden="true">✦</span>
+                </div>
+                <p id="insights-status" class="component-status">Insights appear after a city search.</p>
+                <ul id="insights" class="insight-list"></ul>
+            </section>
+        </main>
+        <footer class="data-attribution">Current conditions by OpenWeatherMap · Forecasts by Open-Meteo · Map by OpenStreetMap</footer>
+    </div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/js/script.js"></script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+# Weather App
+
+A lightweight, responsive weather app built with Java 25, Spring Boot 3.5 and vanilla HTML/CSS/JS, using the [OpenWeatherMap](https://openweathermap.org/current) API.
+
+## Features
+
+- Search current weather by city name
+- Temperature, feels-like, humidity, wind speed and conditions
+- Weather icons for current conditions and forecasts
+- Seven-day forecast and next-24-hour temperature and rain-probability charts
+- Live conditions for major cities on an interactive OpenStreetMap
+- Theme toggle, loading states and clear provider error messages
+- OpenWeatherMap current-weather API key stays on the server and is never sent to the browser
+
+Current conditions are provided by OpenWeatherMap through Spring Boot. City geocoding and forecast data come from Open-Meteo, while map tiles come from OpenStreetMap. These frontend features require an internet connection; the Open-Meteo and map requests do not require an additional application key.
+
+## Project structure
+
+```
+weather-app/
+├── pom.xml
+├── README.md
+├── .gitignore
+├── secrets.properties.example
+└── src/main/
+    ├── java/com/example/weather/
+    │   ├── WeatherApplication.java
+    │   ├── controller/WeatherController.java
+    │   ├── service/WeatherService.java
+    │   ├── model/WeatherResponse.java
+    │   └── exception/
+    │       ├── WeatherException.java
+    │       └── GlobalExceptionHandler.java
+    └── resources/
+        ├── application.properties
+        └── static/
+            ├── index.html
+            ├── css/
+            │   └── style.css
+            ├── js/
+            │   └── script.js
+            └── images/
+```
+
+## Prerequisites
+
+- JDK 25 or newer (`java -version`)
+- Maven 3.6.3 or newer (`mvn -version`)
+- A free OpenWeatherMap API key
+
+## Get an API key
+
+1. Sign up at https://home.openweathermap.org/users/sign_up and verify your email.
+2. Copy your key from https://home.openweathermap.org/api_keys.
+3. A new key can take up to a couple of hours to activate. Until then, the API returns 401.
+
+## Configure the key
+
+Use **one** of these options.
+
+**Option A: local file (easiest).** Copy `secrets.properties.example` to `secrets.properties` in the project root and set your key:
+
+```properties
+OPENWEATHER_API_KEY=your_api_key
+```
+
+`secrets.properties` is git-ignored.
+
+**Option B: environment variable.**
+
+```bash
+# macOS / Linux
+export OPENWEATHER_API_KEY=your_api_key
+
+# Windows PowerShell
+$env:OPENWEATHER_API_KEY="your_api_key"
+
+# Windows Command Prompt
+set OPENWEATHER_API_KEY=your_api_key
+```
+
+## Run
+
+From the project root:
+
+```bash
+mvn spring-boot:run
+```
+
+Open http://localhost:8080.
+
+Spring Boot serves `index.html` from the static resource root, with the stylesheet and script available at `/css/style.css` and `/js/script.js`.
+
+Or build and run the JAR:
+
+```bash
+mvn clean package
+java -jar target/weather-app.jar
+```
+
+## REST API
+
+`GET /api/weather?city=London`
+
+```json
+{
+  "city": "London",
+  "country": "GB",
+  "temperature": 8.4,
+  "feelsLike": 6.1,
+  "humidity": 81,
+  "windSpeed": 14.8,
+  "condition": "Clouds",
+  "description": "overcast clouds",
+  "icon": "04d"
+}
+```
+
+Temperatures are in °C and wind speed is in km/h. Errors return `{"error": "message"}`.
+
+## Error handling
+
+| Situation | HTTP status | Message |
+|---|---|---|
+| Empty or missing city | 400 | Please enter a city name. |
+| Unknown city | 404 | City not found. Check the spelling and try again. |
+| API key not configured | 500 | The server has no OpenWeatherMap API key configured. |
+| API key invalid or inactive | 502 | OpenWeatherMap rejected the API key. It may be wrong or not active yet. |
+| Rate limit reached | 429 | Too many requests. Please try again in a minute. |
+| OpenWeatherMap error | 502 | The weather service is having problems. Please try again later. |
+| Server can't reach OpenWeatherMap | 503 | Network error: the server could not reach OpenWeatherMap. |
+| OpenWeatherMap too slow | 504 | The weather service took too long to respond. Please try again. |
+| Browser can't reach this server | n/a | Network error. Check your connection and that the server is running. |
+
+## Basic testing
+
+With the app running:
+
+```bash
+curl -i "http://localhost:8080/api/weather?city=Mumbai"         # 200
+curl -i "http://localhost:8080/api/weather?city=notarealcity123" # 404
+curl -i "http://localhost:8080/api/weather"                      # 400
+```
+
+(In Windows PowerShell, use `curl.exe`.)
+
+In the browser:
+
+1. Search `Delhi`: a spinner appears, then the weather card.
+2. Search `asdfqwerzxcv`: "City not found" appears.
+3. Stop the server and search again: the network error appears.
+4. Restart with a wrong API key: the rejected-key message appears.
+
+## Troubleshooting
+
+- **Port 8080 in use:** change `server.port` in `application.properties`.
+- **"no API key configured":** run the app from the folder that contains `secrets.properties`, or set the environment variable in the same terminal you run Maven from.
+- **"rejected the API key" with a new key:** wait for the key to activate, then retry.
