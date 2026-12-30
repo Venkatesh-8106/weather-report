@@ -1,5 +1,8 @@
 # SkyCast | Weather Dashboard
 
+**Live demo:** [atmosvanta.vercel.app](https://atmosvanta.vercel.app)
+
+
 A responsive weather dashboard built with Java 17, Spring Boot 3.5 and HTML, CSS and JavaScript modules. Search a city to see live conditions, forecasts, air quality, maps, nearby cities and official weather alerts. Open-Meteo provides forecasts and current conditions without an API key.
 
 ## Technology stack
