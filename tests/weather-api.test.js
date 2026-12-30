@@ -97,10 +97,9 @@ test("submitted neighbourhood fallback resolves Gachibowli at the neighbourhood 
     mockFetch(t, url => {
         calls.push(url);
         if (url.includes("geocoding-api")) return response({});
-        if (url.includes("photon.komoot.io")) {
-            const params = new URL(url).searchParams;
-            assert.equal(params.get("q"), "Gachibowli");
-            assert.ok(params.getAll("layer").includes("locality"));
+        if (url.includes("/api/places/neighbourhood")) {
+            const params = new URL(url, "http://localhost").searchParams;
+            assert.equal(params.get("name"), "Gachibowli");
             return response({ features: [
                 { geometry: { type: "Point", coordinates: [78.49, 17.37] },
                     properties: { type: "house", osm_key: "amenity", name: "Gachibowli" } },
@@ -127,7 +126,7 @@ test("submitted neighbourhood fallback resolves Gachibowli at the neighbourhood 
     assert.ok(result.areas.includes("Ranga Reddy district"));
     assert.deepEqual(summaryPlaceParts(result), ["Gachibowli", "Hyderabad", "Telangana", "India"]);
     assert.deepEqual(await geocodeCity("Gachibowli, Hyderabad"), result);
-    assert.equal(calls.filter(url => url.includes("photon.komoot.io")).length, 1, "fallback is cached");
+    assert.equal(calls.filter(url => url.includes("/api/places/neighbourhood")).length, 1, "fallback is cached");
     await assert.rejects(geocodeCity("Gachibowli, Mumbai"), /Couldn't find coordinates/);
 });
 
@@ -146,7 +145,7 @@ test("known city and postal-code searches do not use the neighbourhood fallback"
 test("invalid neighbourhood results and provider failure cannot invent a location", async t => {
     mockFetch(t, url => {
         if (url.includes("geocoding-api")) return response({});
-        if (url.includes("photon.komoot.io")) return response({ features: [
+        if (url.includes("/api/places/neighbourhood")) return response({ features: [
             { geometry: { type: "Point", coordinates: [180, 91] },
                 properties: { type: "locality", osm_key: "place", name: "Missing" } },
             { geometry: { type: "Point", coordinates: [78, 17] },

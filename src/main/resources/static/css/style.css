@@ -851,3 +851,13 @@ body[data-theme="light"] .alert-list li[data-severity="extreme"] { --card-accent
     font-size: .76rem;
     line-height: 1.4;
 }
+
+#weather-map .leaflet-control-attribution {
+    background: rgb(19 25 31 / 91%);
+    color: #d7e2e9;
+    font-size: 10px !important;
+    border-radius: 6px 0 0 0;
+    padding: 3px 5px;
+    white-space: normal;
+}
+#weather-map .leaflet-control-attribution a { color: #d7e2e9; text-decoration: underline; }

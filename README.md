@@ -239,7 +239,7 @@ In the browser:
 Open-Meteo/GeoNames handles normal city suggestions. When a submitted name has no exact
 city match, SkyCast can make one occasional lookup using the [Photon demo geocoder](https://github.com/komoot/photon)
 based on [OpenStreetMap data](https://www.openstreetmap.org/copyright). It does not call
-Photon on every keystroke. Place results are cached in the browser for 24 hours; the selected
+Photon on every keystroke. The Spring Boot fallback endpoint caches place lookups and limits new upstream calls. Place results are also cached in the browser for 24 hours; the selected
 coordinates are used consistently for weather, map and local alerts. A reverse-geocoding request
 to BigDataCloud may fill in a missing parent city. Search terms are sent to those providers;
 coverage is not guaranteed. The public Photon demo is for very occasional searches; for a

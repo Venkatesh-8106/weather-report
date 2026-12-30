@@ -111,9 +111,8 @@ function matchesQualifier(place, qualifier) {
 async function searchNeighbourhoods(name) {
     // The hosted Photon demo is used only for occasional, explicit submitted searches.
     // Do not use it for autocomplete or bulk lookup.
-    const params = new URLSearchParams({ q: name, lang: "en", limit: "8" });
-    for (const layer of ["locality", "district", "city", "county", "state"]) params.append("layer", layer);
-    const data = await fetchJson(`https://photon.komoot.io/api/?${params}`, "Neighbourhood search");
+    const params = new URLSearchParams({ name });
+    const data = await fetchJson(`/api/places/neighbourhood?${params}`, "Neighbourhood search");
     if (!Array.isArray(data.features)) throw new Error("Neighbourhood search returned an invalid response.");
     return data.features.flatMap(feature => {
         const properties = feature?.properties;

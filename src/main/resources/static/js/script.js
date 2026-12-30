@@ -1,6 +1,6 @@
 import { weatherKind, weatherDescription, weatherIconMarkup, formatClock, summaryPlaceParts, formatPlace } from "./weather-utils.js?v=2";
 import { renderForecastCards, renderHourlyCharts, renderInsights } from "./weather-renderers.js";
-import { fetchJson, fetchCurrentWeather, geocodeCity, searchPlaces, fetchForecast, fetchCityWeather } from "./weather-api.js?v=2";
+import { fetchJson, fetchCurrentWeather, geocodeCity, searchPlaces, fetchForecast, fetchCityWeather } from "./weather-api.js?v=3";
 import { loadWeatherAlerts, resetWeatherAlerts } from "./alerts.js?v=2";
 import { findNearbyCities } from "./nearby-cities.js";
 import { deviceAccuracy, accuracyLabel, focusWeatherMap } from "./map-navigation.js";
@@ -291,17 +291,18 @@ function initializeMap() {
     }
     try {
         weatherMap = window.L.map("weather-map", {
-            attributionControl: false,
+            attributionControl: true,
             scrollWheelZoom: false,
             worldCopyJump: true,
             minZoom: 2,
             maxZoom: 18
         }).setView([22, 82], 4);
+        weatherMap.attributionControl?.setPrefix(false);
         markerLayer = window.L.layerGroup().addTo(weatherMap);
-        const tiles = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        const tiles = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 18,
             minZoom: 2,
-            attribution: ""
+            attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Report map issue</a>'
         }).addTo(weatherMap);
         tiles.once("tileerror", () => {
             mapTileError = true;

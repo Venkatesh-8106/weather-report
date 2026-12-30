@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { clearRequestCache } from "../src/main/resources/static/js/weather-api.js";
-import { clearRequestCache as clearSearchCache } from "../src/main/resources/static/js/weather-api.js?v=2";
+import { clearRequestCache as clearSearchCache } from "../src/main/resources/static/js/weather-api.js?v=3";
 
 async function loadDashboard(mode = "normal") {
     clearRequestCache();
@@ -96,7 +96,7 @@ async function loadDashboard(mode = "normal") {
             countryCode: "IN", countryName: "India", lookupSource: "coordinates"
         };
         else if (url.includes("geocoding-api") && mode === "neighbourhood-map") data = {};
-        else if (url.includes("photon.komoot.io")) data = { features: [{ geometry: { type: "Point", coordinates: [78.3519638, 17.4436222] }, properties: { name: "Gachibowli", type: "locality", osm_key: "place", city: "Hyderabad", state: "Telangana", country: "India", countrycode: "IN" } }] };
+        else if (url.includes("/api/places/neighbourhood")) data = { features: [{ geometry: { type: "Point", coordinates: [78.3519638, 17.4436222] }, properties: { name: "Gachibowli", type: "locality", osm_key: "place", city: "Hyderabad", state: "Telangana", country: "India", countrycode: "IN" } }] };
         else if (url.includes("geocoding-api")) data = { results: [
             { name: "Mumbai", country: "India", country_code: "IN", admin1: "Maharashtra", admin3: "Mumbai City District", latitude: 19.07, longitude: 72.87 }
         ] };
