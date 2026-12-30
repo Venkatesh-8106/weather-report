@@ -861,3 +861,11 @@ body[data-theme="light"] .alert-list li[data-severity="extreme"] { --card-accent
     white-space: normal;
 }
 #weather-map .leaflet-control-attribution a { color: #d7e2e9; text-decoration: underline; }
+
+/* Optional browser alerts, kept in the existing official-warning panel. */
+.alert-notification-control { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 12px; }
+.alert-notification-control button { min-height: 36px; flex-shrink: 0; }
+.alert-notification-control button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.alert-notification-control button:disabled { cursor: default; opacity: .6; }
+.alert-notification-control p { color: var(--muted); font-size: .75rem; margin: 0; line-height: 1.4; }
+@media (max-width: 560px) { .alert-notification-control button { min-height: 44px; } }

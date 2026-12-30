@@ -1,4 +1,51 @@
 import { fetchJson } from "./weather-api.js";
+import { createAlertNotifier } from "./alert-notifications.js";
+
+let notifier;
+let latestWarnings = [];
+let latestCurrent = () => false;
+let notificationBusy = false;
+const notificationLabels = {
+    enabled: ["Disable notifications", "Weather notifications are on while SkyCast is open."],
+    disabled: ["Enable notifications", "Optional browser notifications for official warnings while SkyCast is open."],
+    blocked: ["Notifications blocked", "Allow notifications in your browser site settings to enable them."],
+    unsupported: ["Notifications unavailable", "This browser cannot send notifications. Warnings still appear here."]
+};
+
+function renderNotificationControl(failed = false) {
+    if (!notifier) return;
+    const state = notifier.state();
+    const button = element("alert-notifications-toggle");
+    const [label, description] = notificationLabels[state];
+    button.textContent = label;
+    button.disabled = notificationBusy || state === "unsupported" || state === "blocked";
+    button.setAttribute("aria-pressed", String(state === "enabled"));
+    element("alert-notifications-status").textContent = failed && state === "enabled"
+        ? "The browser could not display a notification. Warnings still appear here." : description;
+}
+
+async function notifyLatest() {
+    if (!notifier) return;
+    const current = latestCurrent;
+    const warnings = latestWarnings;
+    const result = await notifier.notify(warnings, () => current() && latestCurrent === current && latestWarnings === warnings);
+    if (latestCurrent === current && latestWarnings === warnings) renderNotificationControl(result.failed);
+}
+
+export function initAlertNotifications() {
+    notifier = createAlertNotifier();
+    renderNotificationControl();
+    element("alert-notifications-toggle").addEventListener("click", async () => {
+        if (notificationBusy) return;
+        notificationBusy = true;
+        renderNotificationControl();
+        try { await notifier.toggle(); }
+        finally { notificationBusy = false; renderNotificationControl(); }
+        await notifyLatest();
+    });
+    globalThis.window?.addEventListener?.("focus", () => renderNotificationControl());
+    globalThis.window?.addEventListener?.("storage", () => renderNotificationControl());
+}
 
 let refreshTimer;
 const element = id => document.getElementById(id);
@@ -28,6 +75,8 @@ function checked() {
 }
 
 export function resetWeatherAlerts() {
+    latestWarnings = [];
+    latestCurrent = () => false;
     clearTimeout(refreshTimer);
     element("alerts-list").replaceChildren();
     element("alerts-checked").hidden = true;
@@ -130,10 +179,15 @@ export async function loadWeatherAlerts(location, isCurrent) {
                 : "No active NWS alerts returned for this location. Stay informed through official updates.");
         }
         checked();
+        latestWarnings = active;
+        latestCurrent = isCurrent;
+        void notifyLatest();
     } catch {
         if (!isCurrent()) return;
         element("alerts-list").replaceChildren();
         element("alerts-checked").hidden = true;
+        latestWarnings = [];
+        latestCurrent = () => false;
         setState("error", "Alerts unavailable", india
             ? "SACHET warnings could not be checked. Consult the official warning portal."
             : "Official alerts could not be checked. Consult weather.gov for current warnings.");

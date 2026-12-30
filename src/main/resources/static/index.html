@@ -6,7 +6,7 @@
     <meta name="description" content="Live weather, forecasts and city conditions from SkyCast.">
     <meta name="theme-color" content="#090d13">
     <title>SkyCast | Weather Dashboard</title>
-    <link rel="stylesheet" href="/css/style.css?v=16">
+    <link rel="stylesheet" href="/css/style.css?v=17">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
@@ -82,6 +82,10 @@
                         </h2>
                     </div>
                     <span id="alerts-badge" class="alerts-badge">Select a city</span>
+                </div>
+                <div class="alert-notification-control">
+                    <button id="alert-notifications-toggle" type="button" class="quiet-button" aria-pressed="false" aria-describedby="alert-notifications-status" disabled>Enable notifications</button>
+                    <p id="alert-notifications-status" role="status">Optional browser notifications for official warnings while SkyCast is open.</p>
                 </div>
                 <p id="alerts-status" class="component-status" role="status">Search a location to check available official weather alerts.</p>
                 <ul id="alerts-list" class="alert-list" aria-label="Active warnings"></ul>
@@ -230,6 +234,6 @@
         </footer>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script type="module" src="/js/script.js?v=18"></script>
+    <script type="module" src="/js/script.js?v=19"></script>
 </body>
 </html>

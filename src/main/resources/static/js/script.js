@@ -1,7 +1,7 @@
 import { weatherKind, weatherDescription, weatherIconMarkup, formatClock, summaryPlaceParts, formatPlace } from "./weather-utils.js?v=2";
 import { renderForecastCards, renderHourlyCharts, renderInsights } from "./weather-renderers.js";
 import { fetchJson, fetchCurrentWeather, geocodeCity, searchPlaces, fetchForecast, fetchCityWeather } from "./weather-api.js?v=3";
-import { loadWeatherAlerts, resetWeatherAlerts } from "./alerts.js?v=2";
+import { loadWeatherAlerts, resetWeatherAlerts, initAlertNotifications } from "./alerts.js?v=3";
 import { findNearbyCities } from "./nearby-cities.js";
 import { deviceAccuracy, accuracyLabel, focusWeatherMap } from "./map-navigation.js";
 
@@ -884,6 +884,7 @@ async function loadAirQuality(location, sequence) {
 
 renderFavorites();
 updateUnit();
+initAlertNotifications();
 let chartResizeTimer;
 window.addEventListener?.("resize", () => {
     clearTimeout(chartResizeTimer);

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { loadWeatherAlerts, resetWeatherAlerts } from "../src/main/resources/static/js/alerts.js";
+import { loadWeatherAlerts, resetWeatherAlerts, initAlertNotifications } from "../src/main/resources/static/js/alerts.js";
 import { clearRequestCache } from "../src/main/resources/static/js/weather-api.js";
 
 const india = { name: "Amritsar", countryCode: "IN", country: "India", latitude: 31.63, longitude: 74.87 };
@@ -11,7 +11,9 @@ function setup(t, data, ok = true) {
     const originalFetch = globalThis.fetch;
     const originalDocument = globalThis.document;
     class Element {
-        constructor() { this.dataset = {}; this.children = []; }
+        constructor() { this.dataset = {}; this.children = []; this.listeners = {}; this.attributes = {}; }
+        addEventListener(type, fn) { this.listeners[type] = fn; }
+        setAttribute(name, value) { this.attributes[name] = value; }
         append(...items) { this.children.push(...items); }
         replaceChildren(...items) { this.children = items; }
     }
@@ -107,4 +109,41 @@ test("city data and official warning sources are credited in the footer only", (
     assert.match(footer, /geonames\.org/);
     assert.equal((html.match(/id="alert-source"/g) || []).length, 1);
     assert.match(main, /id="alerts-checked"/);
+});
+
+
+test("the real alert panel opt-in notifies a current warning once and can be switched off", async t => {
+    const savedNotification = Object.getOwnPropertyDescriptor(globalThis, "Notification");
+    const permissions = [];
+    const sent = [];
+    class MockNotification {
+        static permission = "default";
+        static async requestPermission() { permissions.push("requested"); this.permission = "granted"; return "granted"; }
+        constructor(title, options) { sent.push({ title, options }); }
+    }
+    Object.defineProperty(globalThis, "Notification", { configurable: true, value: MockNotification });
+    t.after(() => {
+        if (savedNotification) Object.defineProperty(globalThis, "Notification", savedNotification);
+        else delete globalThis.Notification;
+    });
+    const alert = { event: "Cold wave", headline: "Official test warning", severity: "Severe",
+        expires: "2099-01-01T00:00:00Z", url: "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=42" };
+    const { elem } = setup(t, [alert]);
+    initAlertNotifications();
+    await loadWeatherAlerts(india, () => true);
+    const button = elem("alert-notifications-toggle");
+    assert.equal(button.textContent, "Enable notifications");
+    assert.equal(permissions.length, 0);
+    assert.equal(sent.length, 0);
+    await button.listeners.click();
+    assert.equal(button.attributes["aria-pressed"], "true");
+    assert.equal(permissions.length, 1);
+    assert.equal(sent.length, 1);
+    await loadWeatherAlerts(india, () => true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(sent.length, 1);
+    await button.listeners.click();
+    assert.equal(button.attributes["aria-pressed"], "false");
+    assert.equal(button.textContent, "Enable notifications");
+    assert.equal(elem("weather-alerts").dataset.state, "active");
 });
