@@ -1,7 +1,7 @@
 import { weatherKind, weatherDescription, weatherIconMarkup, formatClock, placeParts, formatPlace } from "./weather-utils.js";
 import { renderForecastCards, renderHourlyCharts, renderInsights } from "./weather-renderers.js";
 import { fetchJson, fetchCurrentWeather, geocodeCity, searchPlaces, fetchForecast, fetchCityWeather } from "./weather-api.js";
-import { loadWeatherAlerts, resetWeatherAlerts } from "./alerts.js";
+import { loadWeatherAlerts, resetWeatherAlerts } from "./alerts.js?v=2";
 import { findNearbyCities } from "./nearby-cities.js";
 
 const $ = id => document.getElementById(id);
