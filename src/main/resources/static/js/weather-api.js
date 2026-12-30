@@ -48,11 +48,18 @@ async function requestJson(url, provider) {
     return data;
 }
 
-export async function fetchCurrentWeather(city) {
+export async function fetchCurrentWeather(location) {
     const settings = await fetchJson("/api/weather/provider", "Provider settings").catch(() => null);
     if (!settings?.openWeatherConfigured) return null;
-    const query = `/api/weather?city=${encodeURIComponent(city)}`;
-    const data = await fetchJson(query, "OpenWeatherMap");
+    const params = new URLSearchParams({
+        city: location.name,
+        latitude: String(location.latitude),
+        longitude: String(location.longitude),
+        country: location.countryCode || location.country_code || location.country || ""
+    });
+    const query = `/api/weather?${params}`;
+    const data = await fetchJson(query, "Current weather");
+    if (!Number.isFinite(data.temperature)) throw new Error("Current temperature is unavailable.");
     return {
         city: data.city,
         country: data.country,
@@ -62,9 +69,9 @@ export async function fetchCurrentWeather(city) {
         windSpeed: data.windSpeed,
         condition: data.condition,
         description: data.description,
-        code: openWeatherCode(data.condition),
-        isDay: !data.icon.endsWith("n"),
-        source: "OpenWeatherMap"
+        code: data.source === "Open-Meteo" ? data.weatherCode : openWeatherCode(data.condition),
+        isDay: !data.icon?.endsWith("n"),
+        source: data.source || "OpenWeatherMap"
     };
 }
 
@@ -76,7 +83,9 @@ export async function searchPlaces(city) {
         format: "json"
     });
     const data = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?${params}`, "City search");
-    return Array.isArray(data.results) ? data.results : [];
+    return Array.isArray(data.results) ? data.results.filter(place =>
+        typeof place.name === "string" && Number.isFinite(place.latitude) && Number.isFinite(place.longitude)
+        && Math.abs(place.latitude) <= 90 && Math.abs(place.longitude) <= 180) : [];
 }
 
 export async function geocodeCity(city) {

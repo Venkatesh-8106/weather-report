@@ -95,14 +95,15 @@
                             <p id="current-rain" class="current-rain" title="Forecast precipitation probability includes rain and snow" hidden></p>
                         </div>
                     </div>
-                    <div class="current-temperature"><strong><span id="current-temperature"></span>°</strong><small>C</small></div>
+                    <div class="current-temperature"><strong><span id="current-temperature"></span><span id="current-degree">°</span></strong><small>C</small></div>
                     <span id="current-source" class="current-source">OpenWeatherMap</span>
                 </div>
                 <div id="location-areas" class="location-areas" hidden>
                     <p class="eyebrow">Location details</p>
                     <ol id="area-list" aria-label="Available areas, from local to broad"></ol>
                 </div>
-                <div id="forecast-cards" class="forecast-cards" hidden></div>
+                <div id="forecast-cards" class="forecast-cards" tabindex="0" aria-label="Daily forecasts" hidden></div>
+                <p class="forecast-scroll-hint">Scroll for more days →</p>
             </section>
 
             <section class="panel map-panel" aria-labelledby="map-title">

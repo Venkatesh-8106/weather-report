@@ -4,10 +4,12 @@ public record WeatherResponse(
         String city,
         String country,
         double temperature,
-        double feelsLike,
-        int humidity,
-        double windSpeed,
+        Double feelsLike,
+        Integer humidity,
+        Double windSpeed,
         String condition,
         String description,
-        String icon) {
+        String icon,
+        String source,
+        Integer weatherCode) {
 }

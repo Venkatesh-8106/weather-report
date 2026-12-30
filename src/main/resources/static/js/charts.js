@@ -48,7 +48,7 @@ export function drawTemperatureChart(times, values, displayTemperature, temperat
         { label: `${displayTemperature((Math.max(...valid) + Math.min(...valid)) / 2)}°`, value: .5 },
         { label: `${displayTemperature(Math.min(...valid))}°`, value: 1 }
     ]);
-    const min = Math.min(...valid) - 1;
+    const min = Math.min(...valid);
     const range = Math.max(1, Math.max(...valid) - min);
     const points = values.map((value, index) => {
         if (!Number.isFinite(value)) return null;
@@ -57,7 +57,15 @@ export function drawTemperatureChart(times, values, displayTemperature, temperat
             y: chart.top + plotHeight * (1 - (value - min) / range)
         };
     });
-    const path = points.filter(Boolean).map((point, index) => `${index === 0 ? "M" : "L"}${point.x},${point.y}`).join(" ");
+    const segments = [];
+    let segment = [];
+    for (const point of points) {
+        if (point) segment.push(point);
+        else if (segment.length) { segments.push(segment); segment = []; }
+    }
+    if (segment.length) segments.push(segment);
+    const line = points => points.map((point, index) => `${index ? "L" : "M"}${point.x},${point.y}`).join(" ");
+    const path = segments.map(line).join(" ");
     const defs = createSvgElement("defs");
     const gradient = createSvgElement("linearGradient", { id: "temperature-area", x1: "0", x2: "0", y1: "0", y2: "1" });
     gradient.append(
@@ -66,12 +74,14 @@ export function drawTemperatureChart(times, values, displayTemperature, temperat
     );
     defs.append(gradient);
     svg.append(defs);
-    const first = points.find(Boolean);
-    const last = points.slice().reverse().find(Boolean);
-    svg.append(createSvgElement("path", {
-        d: `${path} L${last.x},${chart.height - chart.bottom} L${first.x},${chart.height - chart.bottom} Z`,
-        class: "chart-area"
-    }));
+    segments.forEach(segment => {
+        if (segment.length < 2) return;
+        const first = segment[0], last = segment.at(-1);
+        svg.append(createSvgElement("path", {
+            d: `${line(segment)} L${last.x},${chart.height - chart.bottom} L${first.x},${chart.height - chart.bottom} Z`,
+            class: "chart-area"
+        }));
+    });
     svg.append(createSvgElement("path", { d: path, class: "chart-line" }));
 
     points.forEach((point, index) => {

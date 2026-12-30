@@ -21,7 +21,7 @@ export function weatherDescription(code) {
     if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return "Rain";
     if ([71, 73, 75, 77, 85, 86].includes(code)) return "Snow";
     if ([95, 96, 99].includes(code)) return "Thunderstorm";
-    return "Weather conditions";
+    return "Conditions unavailable";
 }
 
 export function openWeatherCode(condition) {
@@ -36,6 +36,7 @@ export function openWeatherCode(condition) {
 }
 
 export function weatherIconMarkup(code, isDay = true) {
+    if (!Number.isFinite(code)) return "";
     const kind = weatherKind(code);
     const sun = isDay
         ? '<circle cx="23" cy="21" r="8" fill="currentColor" opacity=".92"/><path d="M23 7v3m0 22v3m14-14h-3M12 21H9m24-10-2 2m-16 16-2 2m20 0-2-2m-16-16-2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'

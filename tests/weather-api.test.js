@@ -15,7 +15,7 @@ const response = data => ({ ok: true, json: async () => data });
 test("unconfigured OpenWeatherMap falls back without requesting current weather", async t => {
     const calls = [];
     mockFetch(t, url => { calls.push(url); return response({ openWeatherConfigured: false }); });
-    assert.equal(await fetchCurrentWeather("London"), null);
+    assert.equal(await fetchCurrentWeather({ name: "London", latitude: 51.5, longitude: -0.1 }), null);
     assert.deepEqual(calls, ["/api/weather/provider"]);
 });
 
@@ -54,4 +54,26 @@ test("forecast includes rain probabilities and records fetch time", async t => {
     assert.ok(Number.isFinite(Date.parse(data.fetchedAt)));
     assert.equal(weatherKind(61), "rain");
     assert.equal(weatherDescription(0), "Clear sky");
+});
+
+test("configured current weather uses selected coordinates, not a second city search", async t => {
+    mockFetch(t, url => {
+        if (url.includes("/provider")) return response({ openWeatherConfigured: true });
+        const params = new URL(url, "http://localhost").searchParams;
+        assert.equal(params.get("latitude"), "19.07");
+        assert.equal(params.get("longitude"), "72.87");
+        assert.equal(params.get("country"), "IN");
+        return response({ temperature: 29, condition: "Rain", icon: "10d", source: "Open-Meteo", weatherCode: 61 });
+    });
+    const current = await fetchCurrentWeather({ name: "Mumbai", country_code: "IN", latitude: 19.07, longitude: 72.87 });
+    assert.equal(current.temperature, 29);
+    assert.equal(current.source, "Open-Meteo");
+    assert.equal(current.code, 61);
+});
+
+test("current weather rejects missing temperature rather than reporting zero", async t => {
+    mockFetch(t, url => response(url.includes("/provider")
+        ? { openWeatherConfigured: true }
+        : { temperature: null, source: "OpenWeatherMap" }));
+    await assert.rejects(fetchCurrentWeather({ name: "Mumbai", latitude: 19.07, longitude: 72.87 }), /temperature is unavailable/);
 });

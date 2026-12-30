@@ -2,15 +2,15 @@ package com.example.weather;
 
 import com.example.weather.controller.WeatherController;
 import com.example.weather.exception.GlobalExceptionHandler;
-import com.example.weather.exception.WeatherException;
+
 import com.example.weather.service.WeatherService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -34,8 +34,10 @@ class WeatherControllerTest {
     }
 
     @Test
-    void reportsMissingKeyWithoutCallingProvider() {
-        WeatherException error = assertThrows(WeatherException.class, () -> service.getWeather("London"));
-        assertEquals(500, error.getStatus());
+    void rejectsInvalidCoordinatesBeforeCallingProvider() throws Exception {
+        mvc.perform(get("/api/weather").param("city", "London").param("latitude", "91").param("longitude", "0"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/weather").param("city", "London").param("latitude", "1"))
+                .andExpect(status().isBadRequest());
     }
 }

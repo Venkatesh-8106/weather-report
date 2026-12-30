@@ -5,8 +5,8 @@
     --surface-soft: rgb(255 255 255 / 3%);
     --border: rgb(255 255 255 / 8%);
     --text: #f3f6f8;
-    --muted: #8d99a7;
-    --faint: #647181;
+    --muted: #a6b1be;
+    --faint: #9aa7b6;
     --accent: #a9d8d2;
     --accent-soft: rgb(169 216 210 / 11%);
     --highlight: #b8dff0;
@@ -40,7 +40,7 @@ body[data-theme="light"] {
     --border: rgb(18 39 48 / 10%);
     --text: #17252d;
     --muted: #556873;
-    --faint: #74848c;
+    --faint: #566970;
     --accent: #21756d;
     --accent-soft: rgb(33 117 109 / 10%);
     --highlight: #397c91;
@@ -709,4 +709,17 @@ body[data-theme="light"] .rain-bar { fill: #397c91; }
     .chart-block { overflow: visible; }
     .weather-chart { min-width: 0; }
     .alerts-panel { padding: 16px; }
+}
+
+/* Keep forecast cards discoverable and location labels readable on small screens. */
+.forecast-scroll-hint { display: none; color: var(--muted); font-size: .72rem; margin: 5px 0 0; }
+.forecast-cards:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+@media (max-width: 1050px) {
+    .forecast-cards:not([hidden])[data-range="week"] + .forecast-scroll-hint { display: block; }
+    .forecast-cards { scroll-snap-type: x proximity; }
+    .forecast-card { scroll-snap-align: start; }
+}
+@media (max-width: 560px) {
+    .header-location { white-space: normal; line-height: 1.35; }
+    .header-location #header-location { overflow-wrap: anywhere; }
 }

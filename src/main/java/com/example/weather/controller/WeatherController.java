@@ -18,8 +18,11 @@ public class WeatherController {
     }
 
     @GetMapping
-    public WeatherResponse getWeather(@RequestParam("city") String city) {
-        return weatherService.getWeather(city);
+    public WeatherResponse getWeather(@RequestParam("city") String city,
+                                      @RequestParam(required = false) Double latitude,
+                                      @RequestParam(required = false) Double longitude,
+                                      @RequestParam(required = false) String country) {
+        return weatherService.getWeather(city, latitude, longitude, country);
     }
 
     @GetMapping("/provider")

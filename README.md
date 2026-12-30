@@ -1,6 +1,6 @@
-# Weather App
+# SkyCast | Weather Dashboard
 
-A responsive weather dashboard built with Java 17, Spring Boot 3.5 and HTML, CSS and JavaScript modules. Open-Meteo provides forecasts and fallback current conditions.
+A responsive weather dashboard built with Java 17, Spring Boot 3.5 and HTML, CSS and JavaScript modules. Search a city to see live conditions, forecasts, air quality, maps, nearby cities and official weather alerts. Open-Meteo provides forecasts and current conditions without an API key.
 
 ## Technology stack
 
@@ -45,11 +45,11 @@ After using the location button, the app can reload your location automatically
 when browser permission remains granted. BigDataCloud resolves fresh device
 coordinates to the available neighborhood, city, region and country in the browser. If that lookup fails, the dashboard
 uses “Current location” and still loads weather when available.
-Selected suggestions, favorites and device coordinates use Open-Meteo for current
+Typed searches resolve the selected place before requesting current conditions, forecasts, air quality and nearby readings by its coordinates. Selected suggestions, favorites and device coordinates use Open-Meteo for current
 conditions and forecasts. Air quality is provided by Open-Meteo.
 
 OpenWeatherMap current conditions are optional. Without a configured key, the app
-uses Open-Meteo automatically. Geocoding, forecasts and air quality use Open-Meteo.
+uses Open-Meteo automatically. The REST API also falls back to Open-Meteo if OpenWeatherMap is unconfigured, unavailable or returns incomplete data. Missing temperatures are shown as unavailable, never as zero. Geocoding, forecasts and air quality use Open-Meteo.
 Map tiles come from OpenStreetMap. Live US alerts use weather.gov through Spring
 Boot. India warnings use the public NDMA SACHET feed, which carries weather
 warnings from IMD and state authorities. No additional API key is required.
@@ -67,7 +67,7 @@ when the selected location matches a city in the dataset.
 Current conditions come from Open-Meteo. Dataset coverage and names may vary.
 
 The browser caches successful requests for five minutes, with shorter periods
-for alert and provider checks. The server also caches OpenWeatherMap readings
+for alert and provider checks. The server also caches current weather readings
 for five minutes. Failed forecast responses can be retried.
 
 ## Project structure
@@ -115,7 +115,7 @@ npm test
 
 The Java tests cover the weather endpoints and coordinate validation. The
 JavaScript tests cover caching, fallback, place formatting and dashboard rendering.
-Node.js is only needed to run the JavaScript tests.
+Node.js is only needed to run the JavaScript tests. Both suites run automatically on pushes and pull requests using the GitHub Actions workflow in .github/workflows/tests.yml. Regression tests cover same-name cities, provider fallback, missing temperature, and invalid coordinates.
 
 ## Get an API key
 
@@ -181,11 +181,13 @@ java -jar target/weather-app.jar
   "windSpeed": 14.8,
   "condition": "Clouds",
   "description": "overcast clouds",
-  "icon": "04d"
+  "icon": "04d",
+  "source": "OpenWeatherMap",
+  "weatherCode": null
 }
 ```
 
-Temperatures are in °C and wind speed is in km/h. Errors return `{"error": "message"}`.
+The provider is identified by source. Open-Meteo responses also include a WMO weatherCode. Optional measurements can be null when unavailable. For an already selected place, use GET /api/weather?city=Mumbai&latitude=19.07&longitude=72.87&country=IN to avoid ambiguous names. Temperatures are in °C and wind speed is in km/h. Errors return `{"error": "message"}`.
 
 ## Error handling
 
@@ -193,12 +195,12 @@ Temperatures are in °C and wind speed is in km/h. Errors return `{"error": "mes
 |---|---|---|
 | Empty or missing city | 400 | Please enter a city name. |
 | Unknown city | 404 | City not found. Check the spelling and try again. |
-| API key not configured | 500 | The server has no OpenWeatherMap API key configured. |
-| API key invalid or inactive | 502 | OpenWeatherMap rejected the API key. It may be wrong or not active yet. |
+| API key not configured | 200 if fallback succeeds | Current weather from Open-Meteo. |
+| API key invalid or inactive | 200 if fallback succeeds | Current weather from Open-Meteo. |
 | Rate limit reached | 429 | Too many requests. Please try again in a minute. |
-| OpenWeatherMap error | 502 | The weather service is having problems. Please try again later. |
-| Server can't reach OpenWeatherMap | 503 | Network error: the server could not reach OpenWeatherMap. |
-| OpenWeatherMap too slow | 504 | The weather service took too long to respond. Please try again. |
+| Both providers unavailable or incomplete | 502 | Weather provider unavailable or returned incomplete data. |
+| Fallback provider unreachable | 503 | Weather provider could not be reached. |
+| Fallback provider times out | 504 | Weather provider took too long to respond. |
 | Browser can't reach this server | n/a | Network error. Check your connection and that the server is running. |
 
 ## Basic testing
@@ -218,10 +220,11 @@ In the browser:
 1. Search `Delhi`: a spinner appears, then the weather card.
 2. Search `asdfqwerzxcv`: "City not found" appears.
 3. Stop the server and search again: the network error appears.
-4. Restart with a wrong API key: the rejected-key message appears.
+4. Restart without an API key: weather and the REST endpoint still work via Open-Meteo.
+5. Choose 7 days on a phone: the forecast cards scroll horizontally. Toggle Celsius/Fahrenheit and verify the same measurements convert correctly.
 
 ## Troubleshooting
 
 - **Port 8080 in use:** change `server.port` in `application.properties`.
-- **"no API key configured":** run the app from the folder that contains `secrets.properties`, or set the environment variable in the same terminal you run Maven from.
-- **"rejected the API key" with a new key:** wait for the key to activate, then retry.
+- **OpenWeatherMap not configured:** optional. Open-Meteo supplies current weather automatically. To enable OpenWeatherMap, configure your key as above.
+- **OpenWeatherMap key not active:** the app falls back to Open-Meteo. Wait for activation and retry.
