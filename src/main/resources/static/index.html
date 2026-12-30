@@ -6,7 +6,10 @@
     <meta name="description" content="Live weather, forecasts and city conditions from SkyCast.">
     <meta name="theme-color" content="#090d13">
     <title>SkyCast | Weather Dashboard</title>
-    <link rel="stylesheet" href="/css/style.css?v=17">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="/images/skycast.svg">
+    <link rel="apple-touch-icon" href="/images/skycast-180.png">
+    <link rel="stylesheet" href="/css/style.css?v=18">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
@@ -59,10 +62,12 @@
                 <button id="locate" class="quiet-button" type="button">◎ Use my location</button>
                 <button id="approximate-location" class="quiet-button" type="button" hidden>Find approximate city by IP</button>
                 <button id="favorite-toggle" class="quiet-button" type="button" aria-pressed="false" disabled>☆ Save city</button>
+                <button id="install-app" class="quiet-button install-app-button" type="button" aria-describedby="install-app-status" hidden>Install SkyCast</button>
                 <button id="unit-toggle" class="quiet-button" type="button" aria-label="Switch temperature unit">°C / °F</button>
             </div>
             <div id="favorites" class="favorites" aria-label="Saved cities"></div>
             <p class="location-note">Device location is sent to BigDataCloud for your area and Open-Meteo for weather. OpenStreetMap supplies map tiles for the displayed area.</p>
+            <p id="install-app-status" class="component-status" role="status" hidden></p>
             <p id="location-status" class="component-status" role="status" hidden></p>
         </section>
 
@@ -234,6 +239,7 @@
         </footer>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="module" src="/js/pwa.js?v=1"></script>
     <script type="module" src="/js/script.js?v=19"></script>
 </body>
 </html>

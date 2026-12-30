@@ -5,6 +5,12 @@
 
 A responsive weather dashboard built with Java 17, Spring Boot 3.5 and HTML, CSS and JavaScript modules. Search a city to see live conditions, forecasts, air quality, maps, nearby cities and official weather alerts. Open-Meteo provides forecasts and current conditions without an API key.
 
+## Install SkyCast as an app
+
+Open the live demo in Chrome or Edge on Windows or Chrome on Android. Choose **Install SkyCast** and approve the browser installation prompt, or use the browser's Install app / Add to home screen menu. On iPhone, open SkyCast in Safari and use Share → Add to Home Screen. Browser support varies.
+
+SkyCast opens in its own standalone window with an app icon. It requires an internet connection for live weather and official warnings. An offline screen is available after the first successful visit; no stale weather or warning responses are cached by the service worker. Notifications still require separate opt-in and the app to be open.
+
 ## Technology stack
 
 | Category | Technology |

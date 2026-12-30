@@ -869,3 +869,6 @@ body[data-theme="light"] .alert-list li[data-severity="extreme"] { --card-accent
 .alert-notification-control button:disabled { cursor: default; opacity: .6; }
 .alert-notification-control p { color: var(--muted); font-size: .75rem; margin: 0; line-height: 1.4; }
 @media (max-width: 560px) { .alert-notification-control button { min-height: 44px; } }
+
+.install-app-button { color: var(--accent); border-color: var(--accent); }
+@media (display-mode: standalone) { #install-app, #install-app-status { display: none !important; } }
