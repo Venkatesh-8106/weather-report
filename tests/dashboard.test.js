@@ -199,3 +199,13 @@ test("neighbourhood search renders real place labels and flies to its own coordi
         [["fly", [17.4436222, 78.3519638], 11, { duration: 1.4 }]]);
     assert.equal(element("current-temperature").textContent, 20);
 });
+
+test("map keeps visible OSM credit and places report-map-issue link in footer", () => {
+    const html = readFileSync(new URL("../src/main/resources/static/index.html", import.meta.url), "utf8");
+    const script = readFileSync(new URL("../src/main/resources/static/js/script.js", import.meta.url), "utf8");
+    assert.match(script, /attributionControl: true/);
+    assert.match(script, /attribution: '© <a href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>OpenStreetMap<\/a>'/);
+    assert.doesNotMatch(script, /fixthemap/);
+    const footer = html.slice(html.indexOf('<footer class="data-attribution">'), html.indexOf("</footer>"));
+    assert.match(footer, /openstreetmap\.org\/fixthemap/);
+});
