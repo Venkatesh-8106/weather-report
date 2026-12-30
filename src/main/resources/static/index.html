@@ -105,6 +105,10 @@
                 <progress id="search-progress" max="100" value="25" aria-label="Loading weather" hidden></progress>
                 <button id="retry-search" class="quiet-button" type="button" hidden>Retry weather</button>
                 <p id="last-updated" class="updated-time" hidden></p>
+                <div id="location-areas" class="location-areas" hidden>
+                    <p class="eyebrow">Location details</p>
+                    <ol id="area-list" aria-label="Key location details, from local to broad"></ol>
+                </div>
                 <div id="current-summary" class="current-summary" hidden>
                     <div class="current-weather">
                         <div id="current-weather-icon" class="current-weather-icon" aria-hidden="true"></div>
@@ -117,10 +121,6 @@
                     </div>
                     <div class="current-temperature"><strong><span id="current-temperature"></span><span id="current-degree">°</span></strong><small>C</small></div>
                     <span id="current-source" class="current-source">OpenWeatherMap</span>
-                </div>
-                <div id="location-areas" class="location-areas" hidden>
-                    <p class="eyebrow">Location details</p>
-                    <ol id="area-list" aria-label="Key location details, from local to broad"></ol>
                 </div>
                 <div id="forecast-cards" class="forecast-cards" tabindex="0" aria-label="Daily forecasts" hidden></div>
                 <p class="forecast-scroll-hint">Scroll for more days →</p>

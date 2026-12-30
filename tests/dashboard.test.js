@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { clearRequestCache } from "../src/main/resources/static/js/weather-api.js";
 
@@ -97,4 +98,12 @@ test("missing current and daily temperatures are unavailable in both units", asy
     for (const listener of element("unit-toggle").listeners.click) listener({});
     assert.equal(element("current-temperature").textContent, "—");
     assert.equal(element("forecast-cards").children[0].children[3].children[0].textContent, "—");
+});
+
+test("location details appear above current conditions and forecast cards", () => {
+    const html = readFileSync(new URL("../src/main/resources/static/index.html", import.meta.url), "utf8");
+    const location = html.indexOf('id="location-areas"');
+    const current = html.indexOf('id="current-summary"');
+    const forecast = html.indexOf('id="forecast-cards"');
+    assert.ok(location >= 0 && location < current && current < forecast);
 });
