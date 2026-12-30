@@ -802,7 +802,7 @@ body[data-theme="light"] .alert-list li[data-severity="extreme"] { --card-accent
     font-size: .66rem;
     line-height: 1.5;
 }
-.data-source-links a { color: var(--muted); margin: 0; text-underline-offset: 3px; }
+.data-attribution a { color: var(--muted); margin: 0; text-underline-offset: 3px; }
 
 /* The blue dot represents the device reading, not a city-centre estimate. */
 .device-location-marker {

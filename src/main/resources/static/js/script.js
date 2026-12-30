@@ -302,7 +302,7 @@ function initializeMap() {
         const tiles = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 18,
             minZoom: 2,
-            attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>'
+            attribution: '© OpenStreetMap (ODbL)'
         }).addTo(weatherMap);
         tiles.once("tileerror", () => {
             mapTileError = true;
