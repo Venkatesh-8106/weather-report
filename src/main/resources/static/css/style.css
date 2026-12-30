@@ -781,10 +781,25 @@ body[data-theme="light"] .alert-list li[data-severity="extreme"] { --card-accent
     font-weight: 650;
 }
 .alert-list p { color: var(--text); font-size: .82rem; overflow-wrap: anywhere; }
-.alert-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 12px; margin-top: 9px; }
-.alert-footer .alert-source, .alert-checked { margin: 0; color: var(--muted); font-size: .72rem; }
-.alert-list a, .alert-footer .alert-source { color: var(--accent); text-underline-offset: 3px; }
+.alert-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px 12px; margin-top: 9px; }
+.alert-checked { margin: 0; color: var(--muted); font-size: .72rem; }
+.alert-list a { color: var(--accent); text-underline-offset: 3px; }
 @media (max-width: 560px) {
     .dashboard > .alerts-panel { padding: 13px 14px; }
     .alerts-panel .component-status { font-size: .8rem; }
 }
+
+/* Keep provider credit in one quiet footer, separate from weather cards. */
+.alert-footer:has(#alerts-checked[hidden]) { display: none; }
+.data-attribution > p { margin: 0; line-height: 1.5; }
+.data-source-links {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 6px;
+    font-size: .66rem;
+    line-height: 1.5;
+}
+.data-source-links a { color: var(--muted); margin: 0; text-underline-offset: 3px; }

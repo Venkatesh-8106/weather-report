@@ -6,7 +6,7 @@
     <meta name="description" content="Live weather, forecasts and city conditions from SkyCast.">
     <meta name="theme-color" content="#090d13">
     <title>SkyCast | Weather Dashboard</title>
-    <link rel="stylesheet" href="/css/style.css?v=11">
+    <link rel="stylesheet" href="/css/style.css?v=12">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
@@ -85,7 +85,6 @@
                 <p id="alerts-status" class="component-status" role="status">Search a location to check available official weather alerts.</p>
                 <ul id="alerts-list" class="alert-list" aria-label="Active warnings"></ul>
                 <div class="alert-footer">
-                    <a id="alert-source" class="alert-source" href="https://severeweather.wmo.int/" target="_blank" rel="noreferrer">Official warning portals (WMO)</a>
                     <span id="alerts-checked" class="alert-checked" hidden></span>
                 </div>
             </section>
@@ -205,7 +204,6 @@
                 </div>
                 <p id="cities-status" class="component-status">Search or use your location to see nearby cities.</p>
                 <div id="city-list" class="city-list"></div>
-                <p class="map-attribution">City data by <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a></p>
             </section>
 
             <section class="panel insights-panel" aria-labelledby="insights-title">
@@ -221,7 +219,12 @@
             </section>
             </div>
         </main>
-        <footer class="data-attribution">Current conditions by OpenWeatherMap or Open-Meteo · Forecasts and air quality by Open-Meteo · Map by OpenStreetMap</footer>
+        <footer class="data-attribution"><p>Current conditions by OpenWeatherMap or Open-Meteo · Forecasts and air quality by Open-Meteo · Map by OpenStreetMap</p>
+            <div class="data-source-links">
+                <span>City data by <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a></span>
+                <a id="alert-source" class="alert-source" href="https://severeweather.wmo.int/" target="_blank" rel="noreferrer">Official warning portals (WMO)</a>
+            </div>
+        </footer>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script type="module" src="/js/script.js?v=12"></script>

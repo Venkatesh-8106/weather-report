@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { loadWeatherAlerts, resetWeatherAlerts } from "../src/main/resources/static/js/alerts.js";
 import { clearRequestCache } from "../src/main/resources/static/js/weather-api.js";
 
@@ -92,4 +93,18 @@ test("a superseded search cannot replace alerts for the new city", async t => {
     await pending;
     assert.equal(elem("weather-alerts").dataset.state, "idle");
     assert.equal(elem("alerts-list").children.length, 0);
+});
+
+test("city data and official warning sources are credited in the footer only", () => {
+    const html = readFileSync(new URL("../src/main/resources/static/index.html", import.meta.url), "utf8");
+    const footerStart = html.indexOf('<footer class="data-attribution">');
+    const footerEnd = html.indexOf("</footer>", footerStart);
+    assert.ok(footerStart > 0 && footerEnd > footerStart);
+    const main = html.slice(0, footerStart);
+    const footer = html.slice(footerStart, footerEnd);
+    assert.doesNotMatch(main, /id="alert-source"|geonames\.org/);
+    assert.match(footer, /id="alert-source"/);
+    assert.match(footer, /geonames\.org/);
+    assert.equal((html.match(/id="alert-source"/g) || []).length, 1);
+    assert.match(main, /id="alerts-checked"/);
 });
