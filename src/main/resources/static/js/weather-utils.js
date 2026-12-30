@@ -95,3 +95,21 @@ export function formatPlace(place) {
     return placeParts(place).join(", ");
 }
 
+// Display only meaningful geographic levels; keep full place metadata for search and alerts.
+export function summaryPlaceParts(place) {
+    if (!place) return [];
+    const firstText = (...values) => values.find(value => typeof value === "string" && value.trim());
+    const local = firstText(place.locality, place.name, place.city)
+        || firstText(...(Array.isArray(place.areas) ? place.areas : []), place.admin4, place.admin3, place.admin2);
+    const parts = [local, place.city, firstText(place.region, place.admin1), place.country];
+    const seen = new Set();
+    return parts.filter(value => {
+        if (typeof value !== "string" || !value.trim()) return false;
+        const key = value.trim().normalize("NFD")
+            .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+            .toLowerCase().replace(/\s+/g, " ");
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    }).map(value => value.trim());
+}

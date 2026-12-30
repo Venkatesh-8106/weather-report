@@ -43,7 +43,7 @@ async function loadDashboard(mode = "normal") {
                 expires: "2099-12-29T00:00:00+05:30", url: "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=123" }
         ];
         else if (url.includes("geocoding-api")) data = { results: [
-            { name: "Mumbai", country: "India", country_code: "IN", admin1: "Maharashtra", latitude: 19.07, longitude: 72.87 }
+            { name: "Mumbai", country: "India", country_code: "IN", admin1: "Maharashtra", admin3: "Mumbai City District", latitude: 19.07, longitude: 72.87 }
         ] };
         else if (url.includes("air-quality")) data = { current: { us_aqi: 42, pm2_5: 8, pm10: 12 } };
         else data = {
@@ -77,7 +77,9 @@ test("dashboard renders a selected location with forecast, rain and alert covera
     assert.equal(element("weather-alerts").dataset.severity, "moderate");
     assert.equal(element("alerts-badge").textContent, "1 active warning");
     assert.equal(element("city-list").children.length, 1);
-    assert.match(element("header-location").textContent, /Mumbai/);
+    assert.equal(element("header-location").textContent, "Mumbai, Maharashtra, India");
+    assert.equal(element("details-location").textContent, "Mumbai, Maharashtra, India");
+    assert.deepEqual(element("area-list").children.map(item => item.textContent), ["Mumbai", "Maharashtra", "India"]);
     assert.equal(element("search-progress").hidden, true);
 });
 

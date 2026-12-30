@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { clearRequestCache, fetchJson, fetchCurrentWeather, searchPlaces, fetchForecast } from "../src/main/resources/static/js/weather-api.js";
-import { formatPlace, weatherDescription, weatherKind } from "../src/main/resources/static/js/weather-utils.js";
+import { formatPlace, summaryPlaceParts, weatherDescription, weatherKind } from "../src/main/resources/static/js/weather-utils.js";
 
 function mockFetch(t, handler) {
     const original = globalThis.fetch;
@@ -76,4 +76,18 @@ test("current weather rejects missing temperature rather than reporting zero", a
         ? { openWeatherConfigured: true }
         : { temperature: null, source: "OpenWeatherMap" }));
     await assert.rejects(fetchCurrentWeather({ name: "Mumbai", latitude: 19.07, longitude: 72.87 }), /temperature is unavailable/);
+});
+
+test("location summary keeps locality, city, state and country without administrative clutter", () => {
+    const place = {
+        locality: "Serilingampally", name: "Serilingampally", city: "Hyderabad",
+        region: "Telangana", country: "India",
+        areas: ["Ward 105 Gachibowli", "Serilingampally Mandal", "Ranga Reddy district", "Hyderabad Metropolitan Region"]
+    };
+    assert.deepEqual(summaryPlaceParts(place), ["Serilingampally", "Hyderabad", "Telangana", "India"]);
+    assert.match(formatPlace(place), /Ward 105 Gachibowli/);
+    assert.equal(place.areas.length, 4);
+    assert.deepEqual(summaryPlaceParts({ name: "Kākināda", city: "Kakinada", admin1: "Andhra Pradesh", country: "India", admin3: "Kakinada Urban" }),
+        ["Kākināda", "Andhra Pradesh", "India"]);
+    assert.deepEqual(summaryPlaceParts({ name: "Current location" }), ["Current location"]);
 });

@@ -1,4 +1,4 @@
-import { weatherKind, weatherDescription, weatherIconMarkup, formatClock, placeParts, formatPlace } from "./weather-utils.js";
+import { weatherKind, weatherDescription, weatherIconMarkup, formatClock, summaryPlaceParts, formatPlace } from "./weather-utils.js?v=2";
 import { renderForecastCards, renderHourlyCharts, renderInsights } from "./weather-renderers.js";
 import { fetchJson, fetchCurrentWeather, geocodeCity, searchPlaces, fetchForecast, fetchCityWeather } from "./weather-api.js";
 import { loadWeatherAlerts, resetWeatherAlerts } from "./alerts.js?v=2";
@@ -54,11 +54,11 @@ function temperatureText(celsius) {
 }
 
 function showPlace(place) {
-    const label = formatPlace(place);
-    $("header-location").textContent = [...new Set([place?.name || place?.city, place?.region || place?.admin1, place?.country].filter(Boolean))].join(", ") || label;
+    const parts = summaryPlaceParts(place);
+    const label = parts.join(", ");
+    $("header-location").textContent = label;
     $("header-location").title = label;
     $("details-location").textContent = label;
-    const parts = placeParts(place);
     $("area-list").replaceChildren(...parts.map(name => {
         const item = document.createElement("li");
         item.textContent = name;
@@ -564,7 +564,7 @@ function renderFavorites() {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "quiet-button favorite-city";
-        button.textContent = formatPlace(city);
+        button.textContent = summaryPlaceParts(city).join(", ");
         button.addEventListener("click", () => openLocation(city));
         return button;
     }));
