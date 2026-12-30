@@ -24,7 +24,53 @@ async function loadDashboard(mode = "normal") {
         body: element("body"), getElementById: element, querySelector: element,
         querySelectorAll: () => [], createElement: () => new Element(), createElementNS: () => new Element()
     };
-    globalThis.window = {};
+    const mapCalls = [];
+    const markers = [];
+    const circles = [];
+    const map = {
+        setView(coordinates, zoom, options) { mapCalls.push(["set", coordinates, zoom, options]); return this; },
+        stop() { mapCalls.push(["stop"]); },
+        invalidateSize() {},
+        flyTo(coordinates, zoom, options) { mapCalls.push(["fly", coordinates, zoom, options]); },
+        fitBounds() {},
+        flyToBounds() { mapCalls.push(["india"]); },
+        getBoundsZoom() { return 16; }
+    };
+    const layers = { addTo() { return this; }, clearLayers() { markers.length = 0; circles.length = 0; } };
+    const geoBefore = Object.getOwnPropertyDescriptor(globalThis.navigator, "geolocation");
+    const geolocationCalls = [];
+    if (mode === "device-map") {
+        Object.defineProperty(globalThis.navigator, "geolocation", { configurable: true, value: {
+            getCurrentPosition(success, failure, options) {
+                geolocationCalls.push(options);
+                success({ coords: { latitude: 17.4, longitude: 78.4, accuracy: 42 } });
+            }
+        } });
+    }
+    globalThis.window = mode.endsWith("-map") ? {
+        setTimeout(fn) { fn(); },
+        L: {
+            map() { return map; },
+            layerGroup() { return layers; },
+            tileLayer() { return { addTo() { return this; }, once() {} }; },
+            latLngBounds(bounds) { return bounds; },
+            latLng(coords) { return { toBounds(size) { return { coords, size }; } }; },
+            point(x, y) { return [x, y]; },
+            divIcon(options) { return options; },
+            marker(coordinates, options) {
+                markers.push({ coordinates, options });
+                return { bindPopup() { return this; }, addTo() { return this; }, bindTooltip() { return this; } };
+            },
+            circle(coordinates, options) {
+                circles.push({ coordinates, options });
+                return { addTo() { return this; } };
+            }
+        }
+    } : {};
+    element.mapCalls = mapCalls;
+    element.markers = markers;
+    element.circles = circles;
+    element.geolocationCalls = geolocationCalls;
     globalThis.localStorage = { getItem: () => null, setItem() {} };
     globalThis.fetch = async url => {
         url = String(url);
@@ -43,6 +89,10 @@ async function loadDashboard(mode = "normal") {
             { event: "Heavy Rain", headline: "Heavy rain in Mumbai", severity: "Moderate",
                 expires: "2099-12-29T00:00:00+05:30", url: "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=123" }
         ];
+        else if (url.includes("reverse-geocode-client")) data = {
+            locality: "Sample area", city: "Sample city", principalSubdivision: "Telangana",
+            countryCode: "IN", countryName: "India", lookupSource: "coordinates"
+        };
         else if (url.includes("geocoding-api")) data = { results: [
             { name: "Mumbai", country: "India", country_code: "IN", admin1: "Maharashtra", admin3: "Mumbai City District", latitude: 19.07, longitude: 72.87 }
         ] };
@@ -58,10 +108,18 @@ async function loadDashboard(mode = "normal") {
         return { ok: true, json: async () => data };
     };
     await import(`../src/main/resources/static/js/script.js?mode=${mode}`);
-    element("city").value = "Mumbai";
-    for (const listener of element("search").listeners.submit) listener({ preventDefault() {} });
+    if (mode === "device-map") {
+        for (const listener of element("locate").listeners.click) listener({});
+    } else {
+        element("city").value = "Mumbai";
+        for (const listener of element("search").listeners.submit) listener({ preventDefault() {} });
+    }
     for (let i = 0; i < 30 && !element("current-description").textContent; i++) {
         await new Promise(resolve => setImmediate(resolve));
+    }
+    if (mode === "device-map") {
+        if (geoBefore) Object.defineProperty(globalThis.navigator, "geolocation", geoBefore);
+        else delete globalThis.navigator.geolocation;
     }
     return element;
 }
@@ -106,4 +164,26 @@ test("location details appear above current conditions and forecast cards", () =
     const current = html.indexOf('id="current-summary"');
     const forecast = html.indexOf('id="forecast-cards"');
     assert.ok(location >= 0 && location < current && current < forecast);
+});
+
+test("city search animates once; unit and nearby updates do not recenter the map", async () => {
+    const element = await loadDashboard("city-map");
+    const flights = () => element.mapCalls.filter(call => call[0] === "fly");
+    assert.deepEqual(flights(), [["fly", [19.07, 72.87], 11, { duration: 1.4 }]]);
+    for (const listener of element("unit-toggle").listeners.click) listener({});
+    assert.equal(flights().length, 1);
+    assert.equal(element.circles.length, 0);
+});
+
+test("device-location action requests accuracy and uses measured coordinates, radius and blue marker", async () => {
+    const element = await loadDashboard("device-map");
+    assert.equal(element.geolocationCalls[0].enableHighAccuracy, true);
+    assert.deepEqual(element.mapCalls.filter(call => call[0] === "fly"), [["fly", [17.4, 78.4], 16, { duration: 1.4 }]]);
+    assert.equal(element.circles.length, 1);
+    assert.deepEqual(element.circles[0].coordinates, [17.4, 78.4]);
+    assert.equal(element.circles[0].options.radius, 42);
+    const marker = element.markers.find(marker => marker.options.title.startsWith("Detected location:"));
+    assert.ok(marker);
+    assert.match(marker.options.icon.html, /device-location-marker/);
+    assert.match(element("map-location-note").textContent, /±42 m/);
 });

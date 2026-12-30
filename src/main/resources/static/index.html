@@ -6,7 +6,7 @@
     <meta name="description" content="Live weather, forecasts and city conditions from SkyCast.">
     <meta name="theme-color" content="#090d13">
     <title>SkyCast | Weather Dashboard</title>
-    <link rel="stylesheet" href="/css/style.css?v=12">
+    <link rel="stylesheet" href="/css/style.css?v=13">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
@@ -61,7 +61,7 @@
                 <button id="unit-toggle" class="quiet-button" type="button" aria-label="Switch temperature unit">°C / °F</button>
             </div>
             <div id="favorites" class="favorites" aria-label="Saved cities"></div>
-            <p class="location-note">Device location is sent to BigDataCloud to identify your area and to Open-Meteo for weather and air quality.</p>
+            <p class="location-note">Device location is sent to BigDataCloud for your area and Open-Meteo for weather. OpenStreetMap supplies map tiles for the displayed area.</p>
             <p id="location-status" class="component-status" role="status" hidden></p>
         </section>
 
@@ -135,7 +135,8 @@
                     <button id="map-india" class="quiet-button" type="button">Reset to India</button>
                 </div>
                 <p id="map-status" class="map-status" role="status" hidden></p>
-                <div id="weather-map" aria-label="Interactive map centered on India with live weather markers"></div>
+                <div id="weather-map" aria-label="Interactive map with city weather markers and detected location"></div>
+                <p id="map-location-note" class="map-location-note" role="status" hidden></p>
                 <p class="map-attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>
             </section>
 
@@ -227,6 +228,6 @@
         </footer>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script type="module" src="/js/script.js?v=13"></script>
+    <script type="module" src="/js/script.js?v=14"></script>
 </body>
 </html>

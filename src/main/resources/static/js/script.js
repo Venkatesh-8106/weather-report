@@ -3,6 +3,7 @@ import { renderForecastCards, renderHourlyCharts, renderInsights } from "./weath
 import { fetchJson, fetchCurrentWeather, geocodeCity, searchPlaces, fetchForecast, fetchCityWeather } from "./weather-api.js";
 import { loadWeatherAlerts, resetWeatherAlerts } from "./alerts.js?v=2";
 import { findNearbyCities } from "./nearby-cities.js";
+import { deviceAccuracy, accuracyLabel, focusWeatherMap } from "./map-navigation.js";
 
 const $ = id => document.getElementById(id);
 const indiaMapCities = [
@@ -191,25 +192,42 @@ function mapPopup(name, description, temperature) {
 
 function addWeatherMarker(place, isSelected = false) {
     if (!weatherMap || !markerLayer || !Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) return;
+    const device = isSelected && place.positionSource === "device";
+    const coordinates = [place.latitude, place.longitude];
     const icon = window.L.divIcon({
         className: "weather-marker-shell",
-        html: `<span class="weather-marker${isSelected ? " is-selected" : ""}">${weatherIconMarkup(place.code, place.isDay)}</span>`,
-        iconSize: [38, 38],
-        iconAnchor: [19, 19]
+        html: device ? '<span class="device-location-marker"><span></span></span>'
+            : `<span class="weather-marker${isSelected ? " is-selected" : ""}">${weatherIconMarkup(place.code, place.isDay) || '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>'}</span>`,
+        iconSize: device ? [28, 28] : [38, 38],
+        iconAnchor: device ? [14, 14] : [19, 19]
     });
-    const marker = window.L.marker([place.latitude, place.longitude], {
+    const name = device ? `Detected location: ${place.name}` : place.name;
+    const marker = window.L.marker(coordinates, {
         icon,
-        title: place.name
-    }).bindPopup(mapPopup(place.name, place.description, place.temperature)).addTo(markerLayer);
+        title: name,
+        zIndexOffset: isSelected ? 500 : 0
+    }).bindPopup(mapPopup(name, place.description, place.temperature)).addTo(markerLayer);
+    const accuracy = deviceAccuracy(place);
+    if (device && accuracy !== null) {
+        window.L.circle(coordinates, {
+            radius: accuracy, color: "#398dff", weight: 2, opacity: .9,
+            fillColor: "#398dff", fillOpacity: .13, interactive: false
+        }).addTo(markerLayer);
+    }
     const tooltip = document.createElement("span");
     tooltip.className = `weather-tooltip${isSelected ? " weather-tooltip-selected" : ""}`;
-    tooltip.textContent = `${place.name} · ${temperatureText(place.temperature)}`;
+    tooltip.textContent = device ? `Detected location · ${accuracyLabel(place)}`
+        : `${place.name} · ${temperatureText(place.temperature)}`;
     marker.bindTooltip(tooltip, {
         permanent: isSelected,
         direction: "top",
-        offset: [0, -22],
+        offset: [0, device ? -17 : -22],
         opacity: 1
     });
+}
+
+function prefersReducedMotion() {
+    return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || false;
 }
 
 function sameLocation(city, location) {
@@ -231,21 +249,20 @@ function updateMapMarkers() {
     otherCities.forEach(place => addWeatherMarker(place));
     markerCount += otherCities.length;
     if (searchedLocation) {
-        if (currentWeather) {
-            addWeatherMarker({
-                name: [searchedLocation.name, searchedLocation.country].filter(Boolean).join(", "),
-                latitude: searchedLocation.latitude,
-                longitude: searchedLocation.longitude,
-                temperature: currentWeather.temperature,
-                code: currentWeather.code,
-                isDay: currentWeather.isDay,
-                description: currentWeather.description
-            }, true);
-            markerCount += 1;
-        }
-        weatherMap.setView([searchedLocation.latitude, searchedLocation.longitude], 8);
+        addWeatherMarker({
+            ...searchedLocation,
+            name: [searchedLocation.name, searchedLocation.country].filter(Boolean).join(", "),
+            temperature: currentWeather?.temperature,
+            code: currentWeather?.code,
+            isDay: currentWeather?.isDay,
+            description: currentWeather?.description || "Weather data unavailable"
+        }, true);
+        markerCount += 1;
     }
-    window.setTimeout(() => weatherMap.invalidateSize(), 100);
+    const note = searchedLocation?.positionSource === "device"
+        ? `Blue dot: detected device location (${accuracyLabel(searchedLocation)}). ${deviceAccuracy(searchedLocation) !== null ? "The circle represents estimated precision." : "Your browser did not report a radius."} This is not a guaranteed exact position.`
+        : "";
+    setStatus($("map-location-note"), note);
     if (markerCount === 0) {
         setStatus($("map-status"), "No live weather markers are available.", true);
     } else if (!searchedLocation && indiaMapWeather.length === 0) {
@@ -255,14 +272,16 @@ function updateMapMarkers() {
     }
 }
 
-function fitIndiaMap() {
+function fitIndiaMap(animate = true) {
     if (!weatherMap) return;
     const indiaBounds = window.L.latLngBounds([[6.5, 68.1], [37.2, 97.4]]);
-    weatherMap.fitBounds(indiaBounds, {
+    weatherMap.stop();
+    const options = {
         padding: [24, 24],
-        maxZoom: 5,
-        animate: false
-    });
+        animate: animate && !prefersReducedMotion()
+    };
+    if (options.animate) weatherMap.flyToBounds(indiaBounds, { ...options, maxZoom: 5, duration: 1.2 });
+    else weatherMap.fitBounds(indiaBounds, { ...options, maxZoom: 5 });
 }
 
 function initializeMap() {
@@ -276,11 +295,11 @@ function initializeMap() {
             scrollWheelZoom: false,
             worldCopyJump: true,
             minZoom: 2,
-            maxZoom: 10
+            maxZoom: 18
         }).setView([22, 82], 4);
         markerLayer = window.L.layerGroup().addTo(weatherMap);
         const tiles = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 10,
+            maxZoom: 18,
             minZoom: 2,
             attribution: ""
         }).addTo(weatherMap);
@@ -290,7 +309,7 @@ function initializeMap() {
         });
         window.setTimeout(() => {
             weatherMap.invalidateSize();
-            fitIndiaMap();
+            if (searchSequence === 0) fitIndiaMap(false);
         }, 150);
     } catch (error) {
         setStatus($("map-status"), `Map unavailable: ${error.message}`, true);
@@ -351,6 +370,24 @@ function renderFallbackCurrent(location, forecast) {
     };
 }
 
+function normalizeSearchLocation(location) {
+    return location ? {
+        name: location.name,
+        country: location.country,
+        locality: location.locality || "",
+        city: location.city || "",
+        region: location.region || location.admin1 || "",
+        countryCode: location.countryCode || location.country_code || "",
+        areas: Array.isArray(location.areas) ? location.areas : [
+            location.admin4, location.admin3, location.admin2
+        ].filter(Boolean),
+        latitude: location.latitude,
+        longitude: location.longitude,
+        positionSource: location.positionSource === "device" ? "device" : "city",
+        accuracyMeters: deviceAccuracy(location)
+    } : null;
+}
+
 async function searchCity(city, selectedLocation = null) {
     const sequence = ++searchSequence;
     lastSearch = { city, selectedLocation };
@@ -387,7 +424,16 @@ async function searchCity(city, selectedLocation = null) {
     setStatus($("insights-status"), "Loading current insights...");
     updateMapMarkers();
 
-    const locationPromise = selectedLocation ? Promise.resolve(selectedLocation) : geocodeCity(city);
+    weatherMap?.stop();
+    const locationPromise = (selectedLocation ? Promise.resolve(selectedLocation) : geocodeCity(city)).then(location => {
+        if (sequence === searchSequence) {
+            searchedLocation = normalizeSearchLocation(location);
+            showPlace(searchedLocation);
+            updateMapMarkers();
+            focusWeatherMap(weatherMap, window.L, searchedLocation, prefersReducedMotion());
+        }
+        return location;
+    });
     const forecastPromise = locationPromise.then(location => {
         if (sequence === searchSequence) $("search-progress").value = 60;
         return fetchForecast(location);
@@ -400,19 +446,6 @@ async function searchCity(city, selectedLocation = null) {
     if (sequence !== searchSequence) return;
 
     const location = locationResult.status === "fulfilled" ? locationResult.value : null;
-    searchedLocation = location ? {
-        name: location.name,
-        country: location.country,
-        locality: location.locality || "",
-        city: location.city || "",
-        region: location.region || location.admin1 || "",
-        countryCode: location.countryCode || location.country_code || "",
-        areas: Array.isArray(location.areas) ? location.areas : [
-            location.admin4, location.admin3, location.admin2
-        ].filter(Boolean),
-        latitude: location.latitude,
-        longitude: location.longitude
-    } : null;
     updateFavoriteButton();
     if (location) {
         loadAirQuality(location, sequence);
@@ -586,7 +619,10 @@ $("favorite-toggle").addEventListener("click", () => {
     if (!searchedLocation) return;
     const index = savedCities.findIndex(city => sameCoordinates(city, searchedLocation));
     if (index >= 0) savedCities.splice(index, 1);
-    else savedCities.push({ ...searchedLocation });
+    else {
+        const { positionSource, accuracyMeters, ...savedPlace } = searchedLocation;
+        savedCities.push(savedPlace);
+    }
     writePreference("skycast-favorites", savedCities);
     renderFavorites();
 });
@@ -750,7 +786,7 @@ function locateUser(automatic = false) {
             return;
         }
         if (!automatic) setStatus($("location-status"), "Finding your city name...");
-        const { latitude, longitude } = position.coords;
+        const { latitude, longitude, accuracy } = position.coords;
         const place = await resolveDeviceCity(latitude, longitude);
         finish();
         if (request !== locationRequest || startingSearch !== searchSequence) return;
@@ -763,7 +799,9 @@ function locateUser(automatic = false) {
             region: place?.region || "",
             areas: place?.areas || [],
             latitude,
-            longitude
+            longitude,
+            positionSource: "device",
+            accuracyMeters: accuracy
         });
     }, error => {
         finish();
@@ -774,7 +812,7 @@ function locateUser(automatic = false) {
             3: "Location lookup timed out. Try again."
         };
         locationFailure(messages[error.code] || "Device location is unavailable.", automatic);
-    }, { timeout: 15000, maximumAge: 0, enableHighAccuracy: false });
+    }, { timeout: 15000, maximumAge: 0, enableHighAccuracy: !automatic });
 }
 $("locate").addEventListener("click", () => {
     writePreference("skycast-location-enabled", true);

@@ -28,7 +28,7 @@ A responsive weather dashboard built with Java 17, Spring Boot 3.5 and HTML, CSS
 - Weather icons for current conditions and forecasts
 - Seven-day forecast and next-24-hour temperature and rain-probability charts
 - Live conditions for four nearby cities, ranked by distance from the selected location
-- Interactive OpenStreetMap with live weather markers
+- Interactive OpenStreetMap with animated city navigation and a device-location marker with reported accuracy radius
 - Theme toggle, loading states and clear provider error messages
 - Browser location detection, with a location button and automatic loading when permission has already been granted
 - City suggestions with keyboard navigation and saved favorite locations
