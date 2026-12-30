@@ -1,6 +1,6 @@
 import { weatherKind, weatherDescription, weatherIconMarkup, formatClock, summaryPlaceParts, formatPlace } from "./weather-utils.js?v=2";
 import { renderForecastCards, renderHourlyCharts, renderInsights } from "./weather-renderers.js";
-import { fetchJson, fetchCurrentWeather, geocodeCity, searchPlaces, fetchForecast, fetchCityWeather } from "./weather-api.js";
+import { fetchJson, fetchCurrentWeather, geocodeCity, searchPlaces, fetchForecast, fetchCityWeather } from "./weather-api.js?v=2";
 import { loadWeatherAlerts, resetWeatherAlerts } from "./alerts.js?v=2";
 import { findNearbyCities } from "./nearby-cities.js";
 import { deviceAccuracy, accuracyLabel, focusWeatherMap } from "./map-navigation.js";
@@ -658,6 +658,7 @@ function closeSuggestions() {
     activeSuggestion = -1;
     $("city-suggestions").hidden = true;
     $("city-suggestions").replaceChildren();
+    $("search-hint").hidden = true;
     $("city").setAttribute("aria-expanded", "false");
     $("city").removeAttribute("aria-activedescendant");
 }
@@ -679,6 +680,7 @@ function showSuggestions(locations) {
         return item;
     }));
     list.hidden = suggestions.length === 0;
+    $("search-hint").hidden = suggestions.length > 0;
     $("city").setAttribute("aria-expanded", String(!list.hidden));
 }
 

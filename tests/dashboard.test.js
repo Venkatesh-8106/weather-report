@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { clearRequestCache } from "../src/main/resources/static/js/weather-api.js";
+import { clearRequestCache as clearSearchCache } from "../src/main/resources/static/js/weather-api.js?v=2";
 
 async function loadDashboard(mode = "normal") {
     clearRequestCache();
+    clearSearchCache();
     class Element {
         constructor() { this.dataset = {}; this.children = []; this.listeners = {}; this.classList = { toggle() {} }; }
         addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
@@ -93,6 +95,8 @@ async function loadDashboard(mode = "normal") {
             locality: "Sample area", city: "Sample city", principalSubdivision: "Telangana",
             countryCode: "IN", countryName: "India", lookupSource: "coordinates"
         };
+        else if (url.includes("geocoding-api") && mode === "neighbourhood-map") data = {};
+        else if (url.includes("photon.komoot.io")) data = { features: [{ geometry: { type: "Point", coordinates: [78.3519638, 17.4436222] }, properties: { name: "Gachibowli", type: "locality", osm_key: "place", city: "Hyderabad", state: "Telangana", country: "India", countrycode: "IN" } }] };
         else if (url.includes("geocoding-api")) data = { results: [
             { name: "Mumbai", country: "India", country_code: "IN", admin1: "Maharashtra", admin3: "Mumbai City District", latitude: 19.07, longitude: 72.87 }
         ] };
@@ -111,7 +115,7 @@ async function loadDashboard(mode = "normal") {
     if (mode === "device-map") {
         for (const listener of element("locate").listeners.click) listener({});
     } else {
-        element("city").value = "Mumbai";
+        element("city").value = mode === "neighbourhood-map" ? "Gachibowli" : "Mumbai";
         for (const listener of element("search").listeners.submit) listener({ preventDefault() {} });
     }
     for (let i = 0; i < 30 && !element("current-description").textContent; i++) {
@@ -186,4 +190,12 @@ test("device-location action requests accuracy and uses measured coordinates, ra
     assert.ok(marker);
     assert.match(marker.options.icon.html, /device-location-marker/);
     assert.match(element("map-location-note").textContent, /±42 m/);
+});
+
+test("neighbourhood search renders real place labels and flies to its own coordinates", async () => {
+    const element = await loadDashboard("neighbourhood-map");
+    assert.equal(element("header-location").textContent, "Gachibowli, Hyderabad, Telangana, India");
+    assert.deepEqual(element.mapCalls.filter(call => call[0] === "fly"),
+        [["fly", [17.4436222, 78.3519638], 11, { duration: 1.4 }]]);
+    assert.equal(element("current-temperature").textContent, 20);
 });

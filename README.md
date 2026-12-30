@@ -23,7 +23,7 @@ A responsive weather dashboard built with Java 17, Spring Boot 3.5 and HTML, CSS
 
 ## Features
 
-- Search current weather by city name
+- Search current weather by city, town, postal code or smaller neighbourhood (for example, Gachibowli)
 - Temperature, feels-like, humidity, wind speed and conditions
 - Weather icons for current conditions and forecasts
 - Seven-day forecast and next-24-hour temperature and rain-probability charts
@@ -232,3 +232,15 @@ In the browser:
 - **Port 8080 in use:** change `server.port` in `application.properties`.
 - **OpenWeatherMap not configured:** optional. Open-Meteo supplies current weather automatically. To enable OpenWeatherMap, configure your key as above.
 - **OpenWeatherMap key not active:** the app falls back to Open-Meteo. Wait for activation and retry.
+
+
+### Neighbourhood search
+
+Open-Meteo/GeoNames handles normal city suggestions. When a submitted name has no exact
+city match, SkyCast can make one occasional lookup using the [Photon demo geocoder](https://github.com/komoot/photon)
+based on [OpenStreetMap data](https://www.openstreetmap.org/copyright). It does not call
+Photon on every keystroke. Place results are cached in the browser for 24 hours; the selected
+coordinates are used consistently for weather, map and local alerts. A reverse-geocoding request
+to BigDataCloud may fill in a missing parent city. Search terms are sent to those providers;
+coverage is not guaranteed. The public Photon demo is for very occasional searches; for a
+higher-traffic deployment, configure a dedicated geocoder instead.
