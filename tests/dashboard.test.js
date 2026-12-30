@@ -40,7 +40,7 @@ async function loadDashboard(mode = "normal") {
         }
         else if (url.includes("/api/weather/alerts/india")) data = [
             { event: "Heavy Rain", headline: "Heavy rain in Mumbai", severity: "Moderate",
-                expires: "2026-12-29T00:00:00+05:30", url: "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=123" }
+                expires: "2099-12-29T00:00:00+05:30", url: "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=123" }
         ];
         else if (url.includes("geocoding-api")) data = { results: [
             { name: "Mumbai", country: "India", country_code: "IN", admin1: "Maharashtra", latitude: 19.07, longitude: 72.87 }
@@ -73,6 +73,9 @@ test("dashboard renders a selected location with forecast, rain and alert covera
     assert.match(element("alerts-status").textContent, /SACHET/);
     assert.match(element("alerts-status").textContent, /1 active/);
     assert.equal(element("alerts-list").children.length, 1);
+    assert.equal(element("weather-alerts").dataset.state, "active");
+    assert.equal(element("weather-alerts").dataset.severity, "moderate");
+    assert.equal(element("alerts-badge").textContent, "1 active warning");
     assert.equal(element("city-list").children.length, 1);
     assert.match(element("header-location").textContent, /Mumbai/);
     assert.equal(element("search-progress").hidden, true);

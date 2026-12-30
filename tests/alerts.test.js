@@ -1,0 +1,95 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadWeatherAlerts, resetWeatherAlerts } from "../src/main/resources/static/js/alerts.js";
+import { clearRequestCache } from "../src/main/resources/static/js/weather-api.js";
+
+const india = { name: "Amritsar", countryCode: "IN", country: "India", latitude: 31.63, longitude: 74.87 };
+const us = { name: "Boston", countryCode: "US", latitude: 42.36, longitude: -71.06 };
+
+function setup(t, data, ok = true) {
+    const originalFetch = globalThis.fetch;
+    const originalDocument = globalThis.document;
+    class Element {
+        constructor() { this.dataset = {}; this.children = []; }
+        append(...items) { this.children.push(...items); }
+        replaceChildren(...items) { this.children = items; }
+    }
+    const elements = new Map();
+    const elem = id => {
+        if (!elements.has(id)) elements.set(id, new Element());
+        return elements.get(id);
+    };
+    globalThis.document = { getElementById: elem, createElement: () => new Element() };
+    const calls = [];
+    globalThis.fetch = async url => {
+        calls.push(String(url));
+        return { ok, json: async () => data };
+    };
+    clearRequestCache();
+    resetWeatherAlerts();
+    t.after(() => {
+        resetWeatherAlerts();
+        clearRequestCache();
+        globalThis.fetch = originalFetch;
+        globalThis.document = originalDocument;
+    });
+    return { elem, calls };
+}
+
+test("official warnings display most severe first and show their source and expiry", async t => {
+    const { elem, calls } = setup(t, [
+        { event: "Rain", severity: "Moderate", expires: "2099-01-01T00:00:00Z" },
+        { event: "Cold Wave", severity: "Severe", expires: "2099-01-01T00:00:00Z", url: "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=1" },
+        { event: "Expired", severity: "Extreme", expires: "2000-01-01T00:00:00Z" }
+    ]);
+    await loadWeatherAlerts(india, () => true);
+    assert.match(calls[0], /\/api\/weather\/alerts\/india\?area=Amritsar/);
+    assert.equal(elem("weather-alerts").dataset.state, "active");
+    assert.equal(elem("weather-alerts").dataset.severity, "severe");
+    assert.equal(elem("alerts-badge").textContent, "2 active warnings");
+    assert.equal(elem("alerts-list").children[0].children[0].children[0].textContent, "Cold Wave");
+    assert.equal(elem("alerts-list").children[0].children[0].children[1].textContent, "severe");
+    assert.equal(elem("alerts-list").children[0].children.at(-1).href, "https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=1");
+    assert.equal(elem("alerts-checked").hidden, false);
+});
+
+test("an empty official response is distinct from an unavailable source", async t => {
+    const { elem } = setup(t, []);
+    await loadWeatherAlerts(india, () => true);
+    assert.equal(elem("weather-alerts").dataset.state, "none");
+    assert.equal(elem("alerts-list").children.length, 0);
+    assert.match(elem("alerts-status").textContent, /Coverage may be incomplete/);
+    clearRequestCache();
+    globalThis.fetch = async () => { throw new Error("network"); };
+    await loadWeatherAlerts(india, () => true);
+    assert.equal(elem("weather-alerts").dataset.state, "error");
+    assert.equal(elem("alerts-badge").textContent, "Alerts unavailable");
+    assert.equal(elem("alerts-checked").hidden, true);
+});
+
+test("unsupported regions retain an official warning link without claiming no alerts", async t => {
+    const { elem, calls } = setup(t, []);
+    await loadWeatherAlerts({ name: "London", countryCode: "GB" }, () => true);
+    assert.equal(calls.length, 0);
+    assert.equal(elem("weather-alerts").dataset.state, "unsupported");
+    assert.equal(elem("alert-source").href, "https://severeweather.wmo.int/");
+});
+
+test("US coordinate alerts use the National Weather Service", async t => {
+    const { elem, calls } = setup(t, [{ event: "Winter storm", severity: "Severe", expires: "2099-01-01T00:00:00Z" }]);
+    await loadWeatherAlerts(us, () => true);
+    assert.match(calls[0], /latitude=42.36&longitude=-71.06/);
+    assert.equal(elem("alerts-badge").textContent, "1 active warning");
+    assert.equal(elem("alert-source").href, "https://www.weather.gov/");
+});
+
+test("a superseded search cannot replace alerts for the new city", async t => {
+    const { elem } = setup(t, [{ event: "Old warning", severity: "Severe" }]);
+    let current = true;
+    const pending = loadWeatherAlerts(india, () => current);
+    current = false;
+    resetWeatherAlerts();
+    await pending;
+    assert.equal(elem("weather-alerts").dataset.state, "idle");
+    assert.equal(elem("alerts-list").children.length, 0);
+});

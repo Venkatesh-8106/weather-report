@@ -2,13 +2,37 @@ import { fetchJson } from "./weather-api.js";
 
 let refreshTimer;
 const element = id => document.getElementById(id);
+const severityRank = { extreme: 4, severe: 3, moderate: 2, minor: 1, unknown: 0 };
+
+function alertSeverity(alert) {
+    const level = String(alert.severity || "").toLowerCase();
+    return Object.hasOwn(severityRank, level) ? level : "unknown";
+}
+
+function setState(state, badge, message, severity = "unknown") {
+    element("weather-alerts").dataset.state = state;
+    element("weather-alerts").dataset.severity = severity;
+    element("alerts-badge").textContent = badge;
+    element("alerts-status").textContent = message;
+}
+
+function setSource(href, label) {
+    element("alert-source").href = href;
+    element("alert-source").textContent = label;
+}
+
+function checked() {
+    const timestamp = element("alerts-checked");
+    timestamp.textContent = "Last checked " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    timestamp.hidden = false;
+}
 
 export function resetWeatherAlerts() {
     clearTimeout(refreshTimer);
     element("alerts-list").replaceChildren();
-    element("alerts-status").textContent = "Search a location to check available alerts.";
-    element("alert-source").href = "https://www.weather.gov/";
-    element("alert-source").textContent = "US alerts from the National Weather Service";
+    element("alerts-checked").hidden = true;
+    setState("idle", "Select a city", "Search a location to check available official weather alerts.");
+    setSource("https://severeweather.wmo.int/", "Official warning portals (WMO)");
 }
 
 function isUnitedStates(location) {
@@ -25,18 +49,55 @@ function officialLink(value) {
     } catch { return null; }
 }
 
+function createWarning(alert) {
+    const item = document.createElement("li");
+    const severity = alertSeverity(alert);
+    item.dataset.severity = severity;
+    const header = document.createElement("div");
+    header.className = "alert-card-heading";
+    const title = document.createElement("strong");
+    title.textContent = alert.event || "Weather alert";
+    const badge = document.createElement("span");
+    badge.className = "alert-severity";
+    badge.textContent = severity === "unknown" ? "Severity unknown" : severity;
+    header.append(title, badge);
+    const description = document.createElement("p");
+    description.textContent = alert.headline || alert.event || "See the official warning details.";
+    item.append(header, description);
+    if (alert.expires && !Number.isNaN(Date.parse(alert.expires))) {
+        const expiry = document.createElement("small");
+        expiry.textContent = "Expires " + new Date(alert.expires).toLocaleString();
+        item.append(expiry);
+    }
+    const href = officialLink(alert.url);
+    if (href) {
+        const link = document.createElement("a");
+        link.href = href;
+        link.textContent = "Official alert details";
+        link.target = "_blank";
+        link.rel = "noreferrer";
+        item.append(link);
+    }
+    return item;
+}
+
 export async function loadWeatherAlerts(location, isCurrent) {
+    if (!isCurrent()) return;
+    clearTimeout(refreshTimer);
     const india = (location.countryCode || "").toUpperCase() === "IN"
         || (location.country || "").toLowerCase() === "india";
     if (!isUnitedStates(location) && !india) {
-            element("alerts-status").textContent = "Check your local weather authority for warnings.";
-            element("alert-source").href = "https://severeweather.wmo.int/";
-            element("alert-source").textContent = "World Meteorological Organization warnings";
+        element("alerts-list").replaceChildren();
+        element("alerts-checked").hidden = true;
+        setState("unsupported", "Local alerts", "Live official alerts are not integrated for this location. Check your local weather authority.");
+        setSource("https://severeweather.wmo.int/", "World Meteorological Organization warnings");
         return;
     }
-    element("alert-source").href = india ? "https://sachet.ndma.gov.in/" : "https://www.weather.gov/";
-    element("alert-source").textContent = india ? "Official SACHET warnings (NDMA)" : "US alerts from the National Weather Service";
-    element("alerts-status").textContent = india ? "Checking SACHET weather warnings..." : "Checking National Weather Service alerts...";
+    setSource(india ? "https://sachet.ndma.gov.in/" : "https://www.weather.gov/",
+        india ? "Official SACHET warnings (NDMA)" : "US alerts from the National Weather Service");
+    const previousState = element("weather-alerts").dataset.state;
+    if (previousState !== "active") setState("loading", "Checking", india
+        ? "Checking SACHET weather warnings..." : "Checking National Weather Service alerts...");
     try {
         const params = new URLSearchParams({
             latitude: String(location.latitude), longitude: String(location.longitude)
@@ -53,40 +114,29 @@ export async function loadWeatherAlerts(location, isCurrent) {
         }
         const alerts = await fetchJson(`${endpoint}?${params}`, "Weather alerts");
         if (!isCurrent()) return;
-        const list = element("alerts-list");
-        list.replaceChildren(...alerts.map(alert => {
-            const item = document.createElement("li");
-            const title = document.createElement("strong");
-            title.textContent = `${alert.event} · ${alert.severity}`;
-            const description = document.createElement("p");
-            description.textContent = alert.headline || alert.event;
-            item.append(title, description);
-            if (alert.expires && !Number.isNaN(Date.parse(alert.expires))) {
-                const expiry = document.createElement("small");
-                expiry.textContent = "Expires " + new Date(alert.expires).toLocaleString();
-                item.append(expiry);
-            }
-            const href = officialLink(alert.url);
-            if (href) {
-                const link = document.createElement("a");
-                link.href = href;
-                link.textContent = "Official alert details";
-                link.target = "_blank";
-                link.rel = "noreferrer";
-                item.append(link);
-            }
-            return item;
-        }));
-        element("alerts-status").textContent = india
-            ? (alerts.length ? `${alerts.length} active SACHET weather warning(s) matching area names. Check the affected area in each warning.`
-                : "No active English-language SACHET weather warnings matched these area names. Coverage may be incomplete.")
-            : (alerts.length ? `${alerts.length} active official alert(s).` : "No active NWS alerts returned for this location.");
+        if (!Array.isArray(alerts)) throw new Error("Invalid alerts response");
+        const active = alerts.filter(alert => alert && typeof alert === "object" &&
+            (!alert.expires || !Number.isFinite(Date.parse(alert.expires)) || Date.parse(alert.expires) > Date.now()))
+            .sort((a, b) => severityRank[alertSeverity(b)] - severityRank[alertSeverity(a)]);
+        element("alerts-list").replaceChildren(...active.map(createWarning));
+        if (active.length) {
+            setState("active", `${active.length} active warning${active.length === 1 ? "" : "s"}`,
+                india ? `${active.length} active SACHET weather warning(s) matching area names. Check the affected area in each warning.`
+                    : `${active.length} active official alert(s) for this location.`,
+                alertSeverity(active[0]));
+        } else {
+            setState("none", "No active alerts found", india
+                ? "No active English-language SACHET warnings matched these area names. Coverage may be incomplete."
+                : "No active NWS alerts returned for this location. Stay informed through official updates.");
+        }
+        checked();
     } catch {
         if (!isCurrent()) return;
         element("alerts-list").replaceChildren();
-        element("alerts-status").textContent = india
+        element("alerts-checked").hidden = true;
+        setState("error", "Alerts unavailable", india
             ? "SACHET warnings could not be checked. Consult the official warning portal."
-            : "Official alerts could not be checked. Consult weather.gov for current warnings.";
+            : "Official alerts could not be checked. Consult weather.gov for current warnings.");
     }
     if (isCurrent()) {
         refreshTimer = setTimeout(() => loadWeatherAlerts(location, isCurrent), 300000);

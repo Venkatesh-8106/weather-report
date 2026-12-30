@@ -68,6 +68,27 @@
         <p id="error" class="notice error" role="alert" hidden></p>
 
         <main class="dashboard">
+            <section id="weather-alerts" class="panel alerts-panel" aria-labelledby="alerts-title" data-state="idle" data-severity="unknown">
+                <div class="section-heading alerts-heading">
+                    <div>
+                        <p class="eyebrow">Official warnings</p>
+                        <h2 id="alerts-title" class="alert-heading-icon">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M12 3 2 20h20L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                                <path d="M12 9v4m0 3v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                            Weather alerts
+                        </h2>
+                    </div>
+                    <span id="alerts-badge" class="alerts-badge">Select a city</span>
+                </div>
+                <p id="alerts-status" class="component-status" role="status">Search a location to check available official weather alerts.</p>
+                <ul id="alerts-list" class="alert-list" aria-label="Active warnings"></ul>
+                <div class="alert-footer">
+                    <a id="alert-source" class="alert-source" href="https://severeweather.wmo.int/" target="_blank" rel="noreferrer">Official warning portals (WMO)</a>
+                    <span id="alerts-checked" class="alert-checked" hidden></span>
+                </div>
+            </section>
             <div class="dashboard-column primary-column">
             <section class="panel forecast-panel" aria-labelledby="forecast-title">
                 <div class="section-heading forecast-heading">
@@ -172,14 +193,7 @@
                 </div>
             </section>
 
-            <section class="panel alerts-panel" aria-labelledby="alerts-title">
-                <div class="section-heading">
-                    <div><p class="eyebrow">Official warnings</p><h2 id="alerts-title">Weather alerts</h2></div>
-                </div>
-                <p id="alerts-status" class="component-status" role="status">Search a location to check available alerts.</p>
-                <ul id="alerts-list" class="alert-list"></ul>
-                <a id="alert-source" class="alert-source" href="https://www.weather.gov/" target="_blank" rel="noreferrer">US alerts from the National Weather Service</a>
-            </section>
+
 
             <section class="panel cities-panel" aria-labelledby="cities-title">
                 <div class="section-heading">

@@ -723,3 +723,68 @@ body[data-theme="light"] .rain-bar { fill: #397c91; }
     .header-location { white-space: normal; line-height: 1.35; }
     .header-location #header-location { overflow-wrap: anywhere; }
 }
+
+/* Always-visible official warning panel above the forecast, on desktop and mobile. */
+.dashboard > .alerts-panel {
+    --alert-accent: var(--muted);
+    grid-column: 1 / -1;
+    order: -1;
+    padding: 16px 20px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--alert-accent);
+}
+.alerts-panel[data-state="none"] { --alert-accent: #a9d8d2; }
+.alerts-panel[data-state="error"], .alerts-panel[data-state="unsupported"] { --alert-accent: #f0c18c; }
+.alerts-panel[data-state="active"] { --alert-accent: #ffce85; }
+.alerts-panel[data-state="active"][data-severity="severe"],
+.alerts-panel[data-state="active"][data-severity="extreme"] {
+    --alert-accent: #ff9da8;
+    border-color: var(--alert-accent);
+}
+body[data-theme="light"] .alerts-panel[data-state="none"] { --alert-accent: #21756d; }
+body[data-theme="light"] .alerts-panel[data-state="error"],
+body[data-theme="light"] .alerts-panel[data-state="unsupported"],
+body[data-theme="light"] .alerts-panel[data-state="active"] { --alert-accent: #93540e; }
+body[data-theme="light"] .alerts-panel[data-state="active"][data-severity="severe"],
+body[data-theme="light"] .alerts-panel[data-state="active"][data-severity="extreme"] { --alert-accent: #b42335; }
+.alerts-heading { align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.alert-heading-icon { display: inline-flex; gap: 8px; align-items: center; }
+.alert-heading-icon svg { width: 20px; height: 20px; color: var(--alert-accent); flex: 0 0 auto; }
+.alerts-badge {
+    display: inline-block;
+    color: var(--alert-accent);
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: .76rem;
+    font-weight: 650;
+}
+.alerts-panel .component-status { margin-top: 9px; font-size: .82rem; line-height: 1.45; }
+.alert-list:not(:empty) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); margin: 12px 0; }
+.alert-list li { --card-accent: #ffce85; border: 1px solid var(--card-accent); background: rgb(183 128 66 / 9%); }
+.alert-list li[data-severity="severe"], .alert-list li[data-severity="extreme"] {
+    --card-accent: #ff9da8;
+    background: rgb(210 75 93 / 9%);
+}
+body[data-theme="light"] .alert-list li { --card-accent: #93540e; }
+body[data-theme="light"] .alert-list li[data-severity="severe"],
+body[data-theme="light"] .alert-list li[data-severity="extreme"] { --card-accent: #b42335; }
+.alert-card-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; }
+.alert-card-heading strong { font-size: .92rem; }
+.alert-severity {
+    border: 1px solid currentColor;
+    color: var(--card-accent);
+    text-transform: capitalize;
+    border-radius: 999px;
+    padding: 3px 7px;
+    font-size: .7rem;
+    font-weight: 650;
+}
+.alert-list p { color: var(--text); font-size: .82rem; overflow-wrap: anywhere; }
+.alert-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 12px; margin-top: 9px; }
+.alert-footer .alert-source, .alert-checked { margin: 0; color: var(--muted); font-size: .72rem; }
+.alert-list a, .alert-footer .alert-source { color: var(--accent); text-underline-offset: 3px; }
+@media (max-width: 560px) {
+    .dashboard > .alerts-panel { padding: 13px 14px; }
+    .alerts-panel .component-status { font-size: .8rem; }
+}

@@ -35,5 +35,6 @@ class IndiaWeatherAlertServiceTest {
     void matchesWholeAreaNamesIgnoringPunctuation() {
         assertTrue(IndiaWeatherAlertService.matches("Rain over Khairthal-Tijara", List.of("Khairthal Tijara")));
         assertFalse(IndiaWeatherAlertService.matches("Rain over Pune", List.of("Pun")));
+        assertTrue(IndiaWeatherAlertService.matches("Rain over Kakinada", List.of("Kākināda")));
     }
 }

@@ -39,6 +39,7 @@ A responsive weather dashboard built with Java 17, Spring Boot 3.5 and HTML, CSS
 - Daily rain probability meters and hourly rain charts
 - Official US alerts from the National Weather Service, refreshed every five minutes
 - Live India weather warnings from the official SACHET CAP feed, matched by area name
+- Prominent weather-alert panel with severity labels, separate no-warning/unavailable states, and official source links
 - WMO warning links for other locations
 - OpenWeatherMap current-weather API key stays on the server and is never sent to the browser
 
